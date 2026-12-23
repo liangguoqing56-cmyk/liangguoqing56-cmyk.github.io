@@ -6,6 +6,7 @@ header{background:#1450a0;color:#fff;padding:16px}h1{margin:0;font-size:20px}.su
 input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:16px}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}.tabs button{border:1px solid #ccc;background:#fff;border-radius:16px;padding:5px 12px;white-space:nowrap}
 .tabs button.on{background:#1450a0;color:#fff;border-color:#1450a0}
+.tabs a{border:1px solid #1450a0;color:#1450a0;background:#eaf1fb;border-radius:16px;padding:5px 12px;white-space:nowrap;text-decoration:none;font-size:13px}
 .card{background:#fff;margin:10px;padding:12px;border-radius:10px;cursor:pointer}
 .code{font-weight:700}.name{margin-top:2px}.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;color:#fff;margin-left:6px}
 .current{background:#2e9e4f}.abolished{background:#d33}.revising{background:#e8912d}.proposed{background:#8e44ad}
@@ -13,10 +14,9 @@ input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border
 .card.open .detail{display:block}.detail a{color:#1450a0;text-decoration:none;font-weight:600}
 footer{color:#888;font-size:12px;padding:16px;text-align:center;line-height:1.6}
 </style></head><body>
-<header><h1>管道容器标准查询</h1><div class="sub">管道 · 容器 · 无损检测 · 内检测 · 检验评价 · 机构资质 · 法律法规｜共208项，核查于2026-12-23</div></header>
+<header><h1>管道容器标准查询</h1><div class="sub">管道 · 容器 · 无损检测 · 内检测 · 检验评价 · 机构资质 · 法律法规 · 河流穿跨越 · 非接触式检测｜共208项，核查于2026-12-23</div></header>
 <div class="bar"><input id="q" placeholder="搜标准号或名称，如 19285、渗透、定检">
 <div class="tabs" id="st"></div><div class="tabs" id="ct"></div></div>
-<div style="background:#fff3cd;margin:10px;padding:12px;border-radius:10px;font-size:15px"><a href="standards.html" style="color:#1450a0;font-weight:700;text-decoration:none">🌊 河流穿（跨）越检验检测评价标准（国标/行标/特设规范）+ 非接触式检测方法专题 →</a></div>
 <div id="list"></div>
 <footer>点任意一条展开详情，可跳转官方平台在线看全文（PDF预览）。<br>标准原文有版权，本站不转载全文；状态以全国标准信息公共服务平台为准。</footer>
 <script>
@@ -27,6 +27,7 @@ function tabs(id,vals,cur,fn){const el=document.getElementById(id);el.innerHTML=
 function render(){
  tabs("st",Object.keys(ST),sf,v=>{sf=v;render()});
  tabs("ct",["全部",...new Set(DATA.map(d=>d.category))],cf,v=>{cf=v;render()});
+ const ctEl=document.getElementById("ct");[["河流穿跨越","standards.html#river"],["非接触式检测","standards.html#noncontact"]].forEach(([t,href])=>{const a=document.createElement("a");a.textContent=t;a.href=href;ctEl.appendChild(a)});
  const q=document.getElementById("q").value.trim().toLowerCase();
  const list=document.getElementById("list");list.innerHTML="";
  DATA.filter(d=>(sf==="all"||d.status===sf)&&(cf==="全部"||d.category===cf)&&(!q||(d.code+d.name+d.note).toLowerCase().includes(q)))

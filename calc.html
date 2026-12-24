@@ -20,11 +20,13 @@ a{color:#1677ff}
 <h1>埋地钢质管道腐蚀防护系统质量等级评价</h1>
 <div class="sub">按 GB/T 19285-2026 附录 K（层次分析法）计算，算例见附录 L。各指标取检测结果中最不安全的数据。页面已预填附录 L 算例数据，可直接点计算验证（应得 S≈81.14，2级）。<br><a href="index.html">← 返回标准查询</a></div>
 
-<div class="card"><h2>u1 外防腐层状况</h2>
-<div class="row"><div><label>防腐类型</label><select id="coat"><option value="3pe">3PE / 熔结环氧粉末</option><option value="cold">冷缠带 / 沥青</option></select></div>
-<div><label>评价指标</label><select id="u1type"><option value="rg">外防腐层电阻率 Rg (kΩ·m²)</option><option value="y">电流衰减率 Y (dB/m)</option><option value="p">破损点密度 P (处/100m)</option></select></div></div>
-<div class="row"><div><label>检测值（最不安全段）</label><input id="u1val" type="number" step="any" value="71.5"></div>
-<div id="diaBox" style="display:none"><label>管径 (mm)，Y指标用</label><input id="dia" type="number" step="any" value="660"></div></div>
+<div class="card"><h2>u1 外防腐层状况（表19/20/21）</h2>
+<div class="sub">Rg、Y、P 三个指标测了几个填几个（没测留空）。附录K只说分别评价、取最不安全数据，没规定三者合成方法；本页按最不安全原则取等级最差的一个作为 u1，并在结果里列出三者各自的评价向量。</div>
+<label>防腐类型</label><select id="coat"><option value="3pe">3PE / 熔结环氧粉末</option><option value="cold">冷缠带 / 沥青</option></select>
+<div class="row"><div><label>外防腐层电阻率 Rg (kΩ·m²)</label><input id="u1rg" type="number" step="any" value="71.5"></div>
+<div><label>电流衰减率 Y (dB/m)</label><input id="u1y" type="number" step="any"></div></div>
+<div class="row"><div><label>破损点密度 P (处/100m)</label><input id="u1p" type="number" step="any"></div>
+<div><label>管径 (mm)，填Y时用</label><input id="dia" type="number" step="any" value="660"></div></div>
 </div>
 
 <div class="card"><h2>u2 阴极保护有效性</h2>
@@ -80,7 +82,6 @@ let t='<tr><th>B</th>'+names.map(n=>'<th>'+n+'</th>').join('')+'</tr>';
 for(let i=0;i<5;i++){t+='<tr><th>'+names[i]+'</th>';for(let j=0;j<5;j++){
  if(i===j)t+='<td>1</td>';else if(i<j)t+='<td><input id="b'+i+j+'" type="number" step="any" value="'+defB[i][j]+'"></td>';else t+='<td id="b'+i+j+'">-</td>';}t+='</tr>';}
 document.getElementById('bmat').innerHTML=t;
-document.getElementById('u1type').onchange=e=>{document.getElementById('diaBox').style.display=e.target.value==='y'?'block':'none';};
 // 隶属度：smaller=true 指标越小越安全(K.1~K.4)，false 越大越安全(K.5~K.8)
 function mu(x,x1,x2,x3,smaller){
  const m12=(x1+x2)/2,m23=(x2+x3)/2;let r;
@@ -126,12 +127,16 @@ function soilN(){
  document.getElementById('soilDetail').textContent='各项分数 N1~N8：'+N.map(v=>v===null?'未测':v).join('，')+'；合计 N='+total+'，土壤腐蚀性等级 '+grade+' 级（表13）';
 }
 function calc(){
- const coat=document.getElementById('coat').value, u1t=document.getElementById('u1type').value;
- const v1=parseFloat(document.getElementById('u1val').value);
- let R1;
- if(u1t==='rg'){const th=coat==='3pe'?[5,20,100]:[2,5,10];R1=mu(v1,th[0],th[1],th[2],false);}
- else if(u1t==='p'){const th=coat==='3pe'?[0.1,0.5,1]:[0.2,1,2];R1=mu(v1,th[0],th[1],th[2],true);}
- else{const th=yThresh(coat,parseFloat(document.getElementById('dia').value));R1=mu(v1,th[0],th[1],th[2],true);}
+ const coat=document.getElementById('coat').value;
+ const gv=id=>{const v=document.getElementById(id).value;return v===''?null:parseFloat(v);};
+ const u1parts=[];
+ if(gv('u1rg')!==null){const th=coat==='3pe'?[5,20,100]:[2,5,10];u1parts.push(['Rg',mu(gv('u1rg'),th[0],th[1],th[2],false)]);}
+ if(gv('u1y')!==null){const th=yThresh(coat,gv('dia'));u1parts.push(['Y',mu(gv('u1y'),th[0],th[1],th[2],true)]);}
+ if(gv('u1p')!==null){const th=coat==='3pe'?[0.1,0.5,1]:[0.2,1,2];u1parts.push(['P',mu(gv('u1p'),th[0],th[1],th[2],true)]);}
+ if(!u1parts.length){alert('外防腐层 Rg、Y、P 至少填一个');return;}
+ const badness=r=>r[0]*1+r[1]*2+r[2]*3+r[3]*4;
+ u1parts.sort((a,b)=>badness(b[1])-badness(a[1]));
+ const R1=u1parts[0][1];
  const R2=document.getElementById('u2run').value==='0'?[0,0,0,1]:mu(parseFloat(document.getElementById('u2val').value),50,70,90,false);
  const R3=mu(parseFloat(document.getElementById('u3val').value),5,11,19,true);
  const u4t=document.getElementById('u4type').value, v4=parseFloat(document.getElementById('u4val').value);let R4;
@@ -157,7 +162,7 @@ function calc(){
  const desc={1:'功能完好，满足设计要求，6年检验周期内能有效使用',2:'基本完好，存在不影响防护效果的缺陷，3~6年检验周期内能使用',3:'整体状况较差，不能完全满足设计要求，采取适当措施后1~3年限条件使用',4:'缺陷严重，不能满足设计要求，应采取重大维修'}[grade];
  const f=(a,n=4)=>a.map(v=>v.toFixed(n)).join('  ');
  document.getElementById('result').innerHTML=
- '单因素评价向量（1级 2级 3级 4级）\n'+R.map((r,i)=>names[i]+'：'+f(r)).join('\n')+
+ '外防腐层三指标评价向量：'+u1parts.map(p=>p[0]+' ['+f(p[1])+']').join('；')+'，取最不安全的 '+u1parts[0][0]+' 作为 u1\n\n单因素评价向量（1级 2级 3级 4级）\n'+R.map((r,i)=>names[i]+'：'+f(r)).join('\n')+
  '\n\n权重 W：'+f(W,3)+'\nλmax='+lam.toFixed(3)+'，CI='+CI.toFixed(3)+'，CR='+CR.toFixed(3)+(CR<0.1?'（一致性检验合格）':'（一致性不合格，请调整判断矩阵标度）')+
  '\n综合评价 A：'+f(A,3)+'\nSh='+Sh.toFixed(3)+'，Sm='+Sm.toFixed(3)+'，Sl='+Sl.toFixed(3)+
  '\n\n<span class="big">S = '+S.toFixed(3)+'，质量等级 '+grade+' 级</span>\n'+desc;

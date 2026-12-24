@@ -32,8 +32,18 @@ a{color:#1677ff}
 <div><label>运行率是否合格（≥98%）</label><select id="u2run"><option value="1">合格</option><option value="0">不合格</option></select></div></div>
 </div>
 
-<div class="card"><h2>u3 土壤腐蚀性</h2>
-<label>土壤腐蚀性综合评价分数 N（最不安全点，表12各项Ni之和）</label>
+<div class="card"><h2>u3 土壤腐蚀性（表12八项指标）</h2>
+<div class="sub">填最不安全测点的八项检测值，自动算各项评价分数 Ni 和总分 N；没测的项留空按0分（表13注：分项数据不全时根据实际情况确定）。也可以直接在最后填 N 值覆盖。</div>
+<div class="row"><div><label>1 土壤电阻率 Ω·m</label><input id="s1" type="number" step="any" oninput="soilN()"></div>
+<div><label>2 管道自然腐蚀电位 mV(vs.CSE)</label><input id="s2" type="number" step="any" oninput="soilN()"></div></div>
+<div class="row"><div><label>3 氧化还原电位 mV(vs.SHE)</label><input id="s3" type="number" step="any" oninput="soilN()"></div>
+<div><label>4 土壤 pH</label><input id="s4" type="number" step="any" oninput="soilN()"></div></div>
+<div class="row"><div><label>5 土壤质地</label><select id="s5" onchange="soilN()"><option value="">未测</option><option value="2.5">砂土</option><option value="1.5">轻壤土/中壤土/重壤土</option><option value="0">轻粘土/粘土</option></select></div>
+<div><label>6 土壤含水量 %</label><input id="s6" type="number" step="any" oninput="soilN()"></div></div>
+<div class="row"><div><label>7 土壤含盐量 %</label><input id="s7" type="number" step="any" oninput="soilN()"></div>
+<div><label>8 土壤 Cl⁻ 含量 %</label><input id="s8" type="number" step="any" oninput="soilN()"></div></div>
+<div id="soilDetail" class="sub" style="margin-top:8px"></div>
+<label>土壤腐蚀性综合评价分数 N（自动生成，可直接改）</label>
 <input id="u3val" type="number" step="any" value="16.5">
 </div>
 
@@ -95,6 +105,26 @@ function yThresh(coat,dia){const rows=yTable[coat];
  if(dia>=rows[rows.length-1][0])return rows[rows.length-1].slice(1);
  for(let i=0;i<rows.length-1;i++){const a=rows[i],b=rows[i+1];
   if(dia>=a[0]&&dia<=b[0]){const f=(dia-a[0])/(b[0]-a[0]);return [1,2,3].map(k=>a[k]+f*(b[k]-a[k]));}}}
+
+function soilN(){
+ const g=id=>{const v=document.getElementById(id).value;return v===''?null:parseFloat(v);};
+ const F=[g('s1'),g('s2'),g('s3'),g('s4'),null,g('s6'),g('s7'),g('s8')];
+ const N=[null,null,null,null,null,null,null,null];
+ if(F[0]!==null)N[0]=F[0]<20?4.5:F[0]<=50?3:0;
+ if(F[1]!==null)N[1]=F[1]<-550?5:F[1]<=-450?3:F[1]<=-300?1:0;
+ if(F[2]!==null)N[2]=F[2]<100?3.5:F[2]<=200?2.5:F[2]<=400?1:0;
+ if(F[3]!==null)N[3]=F[3]<4.5?6.5:F[3]<=5.5?4:F[3]<=7?2:F[3]<=8.5?1:0;
+ const s5=document.getElementById('s5').value; if(s5!=='')N[4]=parseFloat(s5);
+ if(F[5]!==null)N[5]=(F[5]>12&&F[5]<=25)?5.5:((F[5]>25&&F[5]<=30)||(F[5]>10&&F[5]<=12))?3.5:((F[5]>30&&F[5]<=40)||(F[5]>7&&F[5]<=10))?1.5:0;
+ if(F[6]!==null)N[6]=F[6]>0.75?3:F[6]>0.15?2:F[6]>0.05?1:0;
+ if(F[7]!==null)N[7]=F[7]>0.05?1.5:F[7]>0.01?1:F[7]>0.005?0.5:0;
+ const filled=N.filter(v=>v!==null);
+ if(!filled.length){document.getElementById('soilDetail').textContent='';return;}
+ const total=filled.reduce((a,b)=>a+b,0);
+ document.getElementById('u3val').value=total;
+ const grade=total>19?4:total>11?3:total>5?2:1;
+ document.getElementById('soilDetail').textContent='各项分数 N1~N8：'+N.map(v=>v===null?'未测':v).join('，')+'；合计 N='+total+'，土壤腐蚀性等级 '+grade+' 级（表13）';
+}
 function calc(){
  const coat=document.getElementById('coat').value, u1t=document.getElementById('u1type').value;
  const v1=parseFloat(document.getElementById('u1val').value);

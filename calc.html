@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>腐蚀防护系统质量等级评价 · GB/T 19285-2026 附录K</title>
+<style>
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f4f6f8;color:#222}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:20px} .sub{color:#666;font-size:13px}
+.card{background:#fff;border-radius:10px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:14px;margin:8px 0 4px}
+input,select{width:100%;box-sizing:border-box;padding:9px;font-size:15px;border:1px solid #ccc;border-radius:8px}
+.row{display:flex;gap:10px}.row>div{flex:1}
+button{width:100%;padding:13px;font-size:16px;background:#1677ff;color:#fff;border:0;border-radius:10px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid #ddd;padding:5px;text-align:center}
+td input{padding:5px;font-size:13px;text-align:center}
+#result{font-size:15px;line-height:1.7;white-space:pre-wrap}
+.big{font-size:26px;font-weight:700;color:#1677ff}
+a{color:#1677ff}
+</style></head><body><div class="wrap">
+<h1>埋地钢质管道腐蚀防护系统质量等级评价</h1>
+<div class="sub">按 GB/T 19285-2026 附录 K（层次分析法）计算，算例见附录 L。各指标取检测结果中最不安全的数据。页面已预填附录 L 算例数据，可直接点计算验证（应得 S≈81.14，2级）。<br><a href="index.html">← 返回标准查询</a></div>
+
+<div class="card"><h2>u1 外防腐层状况</h2>
+<div class="row"><div><label>防腐类型</label><select id="coat"><option value="3pe">3PE / 熔结环氧粉末</option><option value="cold">冷缠带 / 沥青</option></select></div>
+<div><label>评价指标</label><select id="u1type"><option value="rg">外防腐层电阻率 Rg (kΩ·m²)</option><option value="y">电流衰减率 Y (dB/m)</option><option value="p">破损点密度 P (处/100m)</option></select></div></div>
+<div class="row"><div><label>检测值（最不安全段）</label><input id="u1val" type="number" step="any" value="71.5"></div>
+<div id="diaBox" style="display:none"><label>管径 (mm)，Y指标用</label><input id="dia" type="number" step="any" value="660"></div></div>
+</div>
+
+<div class="card"><h2>u2 阴极保护有效性</h2>
+<div class="row"><div><label>保护率 (%)</label><input id="u2val" type="number" step="any" value="84.4"></div>
+<div><label>运行率是否合格（≥98%）</label><select id="u2run"><option value="1">合格</option><option value="0">不合格</option></select></div></div>
+</div>
+
+<div class="card"><h2>u3 土壤腐蚀性</h2>
+<label>土壤腐蚀性综合评价分数 N（最不安全点，表12各项Ni之和）</label>
+<input id="u3val" type="number" step="any" value="16.5">
+</div>
+
+<div class="card"><h2>u4 杂散电流干扰</h2>
+<label>干扰类型 / 评价指标</label>
+<select id="u4type">
+<option value="dyn">动态直流（有阴保）：无IR降电位正于要求电位的时间比例 %</option>
+<option value="dyn2">动态直流（无阴保）：电位正向偏移&gt;20mV时间比例 η %</option>
+<option value="ac">交流干扰：交流电流密度 A/m²</option>
+<option value="rate">腐蚀速率（试片失重）mm/a</option>
+<option value="steady1">稳态直流：合格</option>
+<option value="steady0">稳态直流：不合格</option>
+</select>
+<label>检测值（最不安全段）</label><input id="u4val" type="number" step="any" value="21">
+</div>
+
+<div class="card"><h2>u5 排流效果</h2>
+<select id="u5val"><option value="1">合格</option><option value="0" selected>不合格 / 未采取排流措施</option></select>
+</div>
+
+<div class="card"><h2>判断矩阵 B（层次分析法，表K.2标度1~9）</h2>
+<div class="sub">由检验人员按实际检验结果判定两两重要性并赋值；下表预填附录 L 算例标度，可修改上三角，下三角自动取倒数。</div>
+<table id="bmat"></table>
+</div>
+
+<button onclick="calc()">计算质量等级</button>
+<div class="card"><h2>评价结果</h2><div id="result">点上方按钮计算。</div></div>
+<div class="sub">等级含义（表22）：1级 90≤S≤100 功能完好，6年检验周期；2级 80≤S&lt;90 基本完好，3~6年；3级 70≤S&lt;80 状况较差，采取措施后1~3年限条件使用；4级 60≤S&lt;70 缺陷严重，应重大维修。计算结果仅供检验评价参考，以标准原文和检验机构判定为准。</div>
+</div>
+<script>
+const names=['u1外防腐层','u2阴极保护','u3土壤腐蚀','u4杂散电流','u5排流效果'];
+const defB=[[1,2,3,5,3],[0,1,4,3,2],[0,0,1,2,0.5],[0,0,0,1,1/3],[0,0,0,0,1]];
+let t='<tr><th>B</th>'+names.map(n=>'<th>'+n+'</th>').join('')+'</tr>';
+for(let i=0;i<5;i++){t+='<tr><th>'+names[i]+'</th>';for(let j=0;j<5;j++){
+ if(i===j)t+='<td>1</td>';else if(i<j)t+='<td><input id="b'+i+j+'" type="number" step="any" value="'+defB[i][j]+'"></td>';else t+='<td id="b'+i+j+'">-</td>';}t+='</tr>';}
+document.getElementById('bmat').innerHTML=t;
+document.getElementById('u1type').onchange=e=>{document.getElementById('diaBox').style.display=e.target.value==='y'?'block':'none';};
+// 隶属度：smaller=true 指标越小越安全(K.1~K.4)，false 越大越安全(K.5~K.8)
+function mu(x,x1,x2,x3,smaller){
+ const m12=(x1+x2)/2,m23=(x2+x3)/2;let r;
+ if(smaller){
+  r=[ x<=x1?1:(x<=m12?(x-m12)/(x1-m12):0),
+      (x>=x1&&x<=m12)?(x-x1)/(m12-x1):((x>m12&&x<=m23)?(x-m23)/(m12-m23):0),
+      (x>=m12&&x<=m23)?(x-m12)/(m23-m12):((x>m23&&x<=x3)?(x-x3)/(m23-x3):0),
+      (x>=m23&&x<=x3)?(x-m23)/(x3-m23):(x>x3?1:0) ];
+ }else{
+  r=[ (x>=m23&&x<=x3)?(x-m23)/(x3-m23):(x>x3?1:0),
+      (x>=m12&&x<=m23)?(x-m12)/(m23-m12):((x>m23&&x<=x3)?(x-x3)/(m23-x3):0),
+      (x>=x1&&x<=m12)?(x-x1)/(m12-x1):((x>m12&&x<=m23)?(x-m23)/(m12-m23):0),
+      x<=x1?1:(x<=m12?(x-m12)/(x1-m12):0) ];
+ }
+ return r.map(v=>Math.max(0,Math.min(1,v)));
+}
+const yTable={ // 表20 [管径, x1,x2,x3]
+ '3pe':[[323,.013,.06,.129],[660,.02,.072,.158],[813,.021,.078,.2]],
+ 'cold':[[219,.08,.11,.2],[323,.093,.129,.216],[529,.11,.15,.23],[660,.112,.158,.24],[813,.114,.2,.28],[914,.15,.24,.3]]};
+function yThresh(coat,dia){const rows=yTable[coat];
+ if(dia<=rows[0][0])return rows[0].slice(1);
+ if(dia>=rows[rows.length-1][0])return rows[rows.length-1].slice(1);
+ for(let i=0;i<rows.length-1;i++){const a=rows[i],b=rows[i+1];
+  if(dia>=a[0]&&dia<=b[0]){const f=(dia-a[0])/(b[0]-a[0]);return [1,2,3].map(k=>a[k]+f*(b[k]-a[k]));}}}
+function calc(){
+ const coat=document.getElementById('coat').value, u1t=document.getElementById('u1type').value;
+ const v1=parseFloat(document.getElementById('u1val').value);
+ let R1;
+ if(u1t==='rg'){const th=coat==='3pe'?[5,20,100]:[2,5,10];R1=mu(v1,th[0],th[1],th[2],false);}
+ else if(u1t==='p'){const th=coat==='3pe'?[0.1,0.5,1]:[0.2,1,2];R1=mu(v1,th[0],th[1],th[2],true);}
+ else{const th=yThresh(coat,parseFloat(document.getElementById('dia').value));R1=mu(v1,th[0],th[1],th[2],true);}
+ const R2=document.getElementById('u2run').value==='0'?[0,0,0,1]:mu(parseFloat(document.getElementById('u2val').value),50,70,90,false);
+ const R3=mu(parseFloat(document.getElementById('u3val').value),5,11,19,true);
+ const u4t=document.getElementById('u4type').value, v4=parseFloat(document.getElementById('u4val').value);let R4;
+ if(u4t==='dyn')R4=mu(v4,10,15,20,true);
+ else if(u4t==='dyn2')R4=mu(v4,5,10,15,true);
+ else if(u4t==='ac')R4=mu(v4,30,65,100,true);
+ else if(u4t==='rate')R4=mu(v4,0.03,0.065,0.1,true);
+ else R4=u4t==='steady1'?[1,0,0,0]:[0,0,0,1];
+ const R5=document.getElementById('u5val').value==='1'?[1,0,0,0]:[0,0,0,1];
+ const R=[R1,R2,R3,R4,R5];
+ // 判断矩阵与权重（方根法）
+ const B=Array.from({length:5},()=>Array(5).fill(1));
+ for(let i=0;i<5;i++)for(let j=i+1;j<5;j++){const v=parseFloat(document.getElementById('b'+i+j).value);B[i][j]=v;B[j][i]=1/v;
+  document.getElementById('b'+j+i).textContent=(1/v).toFixed(3);}
+ let W=B.map(row=>Math.pow(row.reduce((a,b)=>a*b,1),1/5));
+ const sum=W.reduce((a,b)=>a+b,0);W=W.map(w=>w/sum);
+ const BW=B.map(row=>row.reduce((a,b,j)=>a+b*W[j],0));
+ const lam=BW.reduce((a,b,i)=>a+b/W[i],0)/5, CI=(lam-5)/4, CR=CI/1.12;
+ const A=[0,1,2,3].map(j=>R.reduce((a,r,i)=>a+W[i]*r[j],0));
+ const score=C=>A.reduce((a,ai,i)=>a+ai*C[i],0)/A.reduce((a,b)=>a+b,0);
+ const Sh=score([100,89,79,69]),Sm=score([95,85,75,65]),Sl=score([90,80,70,60]),S=(Sh+Sm+Sl)/3;
+ const grade=S>=90?1:S>=80?2:S>=70?3:4;
+ const desc={1:'功能完好，满足设计要求，6年检验周期内能有效使用',2:'基本完好，存在不影响防护效果的缺陷，3~6年检验周期内能使用',3:'整体状况较差，不能完全满足设计要求，采取适当措施后1~3年限条件使用',4:'缺陷严重，不能满足设计要求，应采取重大维修'}[grade];
+ const f=(a,n=4)=>a.map(v=>v.toFixed(n)).join('  ');
+ document.getElementById('result').innerHTML=
+ '单因素评价向量（1级 2级 3级 4级）\n'+R.map((r,i)=>names[i]+'：'+f(r)).join('\n')+
+ '\n\n权重 W：'+f(W,3)+'\nλmax='+lam.toFixed(3)+'，CI='+CI.toFixed(3)+'，CR='+CR.toFixed(3)+(CR<0.1?'（一致性检验合格）':'（一致性不合格，请调整判断矩阵标度）')+
+ '\n综合评价 A：'+f(A,3)+'\nSh='+Sh.toFixed(3)+'，Sm='+Sm.toFixed(3)+'，Sl='+Sl.toFixed(3)+
+ '\n\n<span class="big">S = '+S.toFixed(3)+'，质量等级 '+grade+' 级</span>\n'+desc;
+}
+calc();
+</script></body></html>

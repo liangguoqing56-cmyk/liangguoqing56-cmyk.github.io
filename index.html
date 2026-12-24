@@ -37,7 +37,7 @@ function officialLink(d){
  if(isEng(d))return [searchPdf(d),"🔎 搜索全文 PDF（工程建设标准）"];
  if(/^GB(\/T|\/Z)?\s/.test(d.code))return ["https://openstd.samr.gov.cn/bzgk/std/std_list?p.p2="+encodeURIComponent(d.code),"📄 官方预览 / 下载 PDF"];
  if(/^TSG\s/.test(d.code))return [searchPdf(d),"🔎 搜索全文 PDF（官方未找到直达）"];
- return ["https://www.bzfxw.com/doc/"+d.code.replace(/[\s\/]/g,"")+"/","⬇️ 学兔兔全文 / 下载页（登录后下载）"];
+ return [searchPdf(d),"🔎 搜索全文 PDF 下载"];
 }
 function linksHtml(d){
  const enc=encodeURIComponent(d.code);

@@ -37,13 +37,13 @@ function officialLink(d){
  if(isEng(d))return [searchPdf(d),"🔎 搜索全文 PDF（工程建设标准）"];
  if(/^GB(\/T|\/Z)?\s/.test(d.code))return ["https://openstd.samr.gov.cn/bzgk/std/std_list?p.p2="+encodeURIComponent(d.code),"📄 官方预览 / 下载 PDF"];
  if(/^TSG\s/.test(d.code))return [searchPdf(d),"🔎 搜索全文 PDF（官方未找到直达）"];
- return ["https://std.samr.gov.cn/search/stdPage?q="+encodeURIComponent(d.code),"🔎 官方详情 / 全文入口"];
+ return ["https://www.bzfxw.com/doc/"+d.code.replace(/[\s\/]/g,"")+"/","⬇️ 学兔兔全文 / 下载页（登录后下载）"];
 }
 function linksHtml(d){
  const enc=encodeURIComponent(d.code);
  if(isEng(d))return `<div>工程建设标准不在国家标准全文公开系统收录范围内，官方公告见住房城乡建设部网站。</div>`;
- if(/^GB(\/T|\/Z)?\s/.test(d.code))return `<div><a target="_blank" rel="noopener" href="https://openstd.samr.gov.cn/bzgk/std/std_list?p.p2=${enc}">📄 国家标准全文公开系统（在线看全文/PDF）</a></div><div><a target="_blank" rel="noopener" href="https://std.samr.gov.cn/search/stdPage?q=${enc}">🔎 全国标准信息公共服务平台查状态</a></div>`;
- if(/^(SY|NB|JB|RB|SL|JT)(\/T)?\s/.test(d.code))return `<div><a target="_blank" rel="noopener" href="https://std.samr.gov.cn/search/stdPage?q=${enc}">🔎 全国标准信息公共服务平台查状态 / 详情</a></div>`;
+ if(/^GB(\/T|\/Z)?\s/.test(d.code))return `<div><a target="_blank" rel="noopener" href="https://openstd.samr.gov.cn/bzgk/std/std_list?p.p2=${enc}">📄 国家标准全文公开系统（在线看全文/PDF）</a></div>`;
+ if(/^(SY|NB|JB|RB|SL|JT|SH|HG|DL|CJ)(\/T)?\s/.test(d.code))return `<div><a target="_blank" rel="noopener" href="https://www.bzfxw.com/doc/${d.code.replace(/[\s\/]/g,"")}/">⬇️ 学兔兔全文 / 下载页（登录后下载）</a></div>`;
  return "";
 }
 function setupPdf(c,d){

@@ -27,12 +27,14 @@ a{color:#1677ff}
 <div><label>电流衰减率 Y (dB/m)</label><input id="u1y" type="number" step="any"></div></div>
 <div class="row"><div><label>破损点密度 P (处/100m)</label><input id="u1p" type="number" step="any"></div>
 <div><label>管径 (mm)，填Y时用</label><input id="dia" type="number" step="any" value="660"></div></div>
-</div>
+
+<table style="margin-top:10px"><tr><td>表19 Rg (kΩ·m²)</td><td>1级</td><td>2级</td><td>3级</td><td>4级</td></tr><tr><td>3PE/环氧粉末</td><td>≥100</td><td>20~100</td><td>5~20</td><td><5</td></tr><tr><td>冷缠带/沥青</td><td>≥10</td><td>5~10</td><td>2~5</td><td><2</td></tr><tr><td>表21 P (处/100m)</td><td>1级</td><td>2级</td><td>3级</td><td>4级</td></tr><tr><td>3PE/环氧粉末</td><td>≤0.1</td><td>0.1~0.5</td><td>0.5~1</td><td>>1</td></tr><tr><td>冷缠带/沥青</td><td>≤0.2</td><td>0.2~1</td><td>1~2</td><td>>2</td></tr></table><div class="sub" style="margin-top:6px">表20 电流衰减率 Y (dB/m)：3PE/环氧粉末 Φ323：≤0.013 / 0.013~0.06 / 0.06~0.129 / &gt;0.129；Φ660：≤0.02 / 0.02~0.072 / 0.072~0.158 / &gt;0.158；Φ813：≤0.021 / 0.021~0.078 / 0.078~0.2 / &gt;0.2。冷缠带/沥青 Φ219：≤0.08 / 0.08~0.11 / 0.11~0.2 / &gt;0.2；Φ323：≤0.093 / 0.093~0.129 / 0.129~0.216 / &gt;0.216；Φ529：≤0.11 / 0.11~0.15 / 0.15~0.23 / &gt;0.23；Φ660：≤0.112 / 0.112~0.158 / 0.158~0.24 / &gt;0.24；Φ813：≤0.114 / 0.114~0.2 / 0.2~0.28 / &gt;0.28；Φ914：≤0.15 / 0.15~0.24 / 0.24~0.3 / &gt;0.3。表列管径之间插值。</div></div>
 
 <div class="card"><h2>u2 阴极保护有效性</h2>
 <div class="row"><div><label>保护率 (%)</label><input id="u2val" type="number" step="any" value="84.4"></div>
 <div><label>运行率是否合格（≥98%）</label><select id="u2run"><option value="1">合格</option><option value="0">不合格</option></select></div></div>
-</div>
+
+<table style="margin-top:10px"><tr><td>附录K.3 保护率</td><td>1级</td><td>2级</td><td>3级</td><td>4级</td></tr><tr><td>保护率 %</td><td>>90</td><td>70~90</td><td>50~70</td><td>≤50</td></tr><tr><td>运行率</td><td>合格≥98%</td><td></td><td></td><td>不合格直接4级</td></tr></table></div>
 
 <div class="card"><h2>u3 土壤腐蚀性（表12八项指标）</h2>
 <div class="sub">填最不安全测点的八项检测值，自动算各项评价分数 Ni 和总分 N；没测的项留空按0分（表13注：分项数据不全时根据实际情况确定）。也可以直接在最后填 N 值覆盖。</div>
@@ -47,7 +49,8 @@ a{color:#1677ff}
 <div id="soilDetail" class="sub" style="margin-top:8px"></div>
 <label>土壤腐蚀性综合评价分数 N（自动生成，可直接改）</label>
 <input id="u3val" type="number" step="any" value="16.5">
-</div>
+
+<table style="margin-top:10px"><tr><td>表13 土壤腐蚀性 N</td><td>1级(弱)</td><td>2级(较弱)</td><td>3级(中)</td><td>4级(强)</td></tr><tr><td>N值</td><td>0~5</td><td>5~11</td><td>11~19</td><td>19~32</td></tr></table></div>
 
 <div class="card"><h2>u4 杂散电流干扰</h2>
 <label>干扰类型 / 评价指标</label>
@@ -60,11 +63,13 @@ a{color:#1677ff}
 <option value="steady0">稳态直流：不合格</option>
 </select>
 <label>检测值（最不安全段）</label><input id="u4val" type="number" step="any" value="21">
-</div>
+
+<table style="margin-top:10px"><tr><td>杂散电流</td><td>弱</td><td>中</td><td>强</td></tr><tr><td>表15 动态直流(有阴保)时间比例%</td><td>≤10</td><td>10~20</td><td>>20</td></tr><tr><td>表16 动态直流(无阴保)η%</td><td>≤5</td><td>5~15</td><td>>15</td></tr><tr><td>表17 交流电流密度 A/m²</td><td><30</td><td>30~100</td><td>>100</td></tr><tr><td>表18 腐蚀速率 mm/a</td><td><0.03</td><td>0.03~0.1</td><td>>0.1</td></tr></table><div class="sub" style="margin-top:6px">附录K将“中”区间等分插值为较弱/较强两档凑成4级；稳态直流合格为1级、不合格为4级。</div></div>
 
 <div class="card"><h2>u5 排流效果</h2>
 <select id="u5val"><option value="1">合格</option><option value="0" selected>不合格 / 未采取排流措施</option></select>
-</div>
+
+<div class="sub" style="margin-top:8px">排流效果：合格为1级向量[1 0 0 0]，不合格/未采取排流措施为4级向量[0 0 0 1]（附录K.3）。</div></div>
 
 <div class="card"><h2>判断矩阵 B（层次分析法，表K.2标度1~9）</h2>
 <div class="sub">这张表是定五项因素各占多大权重（两两比重要性，表K.2标度1~9），不是填检测数据。一般不用改，保持附录L算例标度即可，只填上面 u1~u5 数据点计算；CR 是检验这张表填得自不自洽，&lt;0.1 合格。需要调整权重时再改上三角，下三角自动取倒数。</div>
@@ -73,7 +78,7 @@ a{color:#1677ff}
 
 <button onclick="calc()">计算质量等级</button>
 <div class="card"><h2>评价结果</h2><div id="result">点上方按钮计算。</div></div>
-<div class="sub">等级含义（表22）：1级 90≤S≤100 功能完好，6年检验周期；2级 80≤S&lt;90 基本完好，3~6年；3级 70≤S&lt;80 状况较差，采取措施后1~3年限条件使用；4级 60≤S&lt;70 缺陷严重，应重大维修。计算结果仅供检验评价参考，以标准原文和检验机构判定为准。</div>
+<table style="margin-top:10px"><tr><td>表22 质量分级</td><td>评价得分 S</td><td>分级属性及检验周期</td></tr><tr><td>1级</td><td>90~100</td><td>功能完好，6年检验周期</td></tr><tr><td>2级</td><td>80~90</td><td>基本完好，3~6年</td></tr><tr><td>3级</td><td>70~80</td><td>状况较差，措施后1~3年限条件使用</td></tr><tr><td>4级</td><td>60~70</td><td>缺陷严重，应重大维修</td></tr></table><div class="sub" style="margin-top:8px">等级含义（表22）：1级 90≤S≤100 功能完好，6年检验周期；2级 80≤S&lt;90 基本完好，3~6年；3级 70≤S&lt;80 状况较差，采取措施后1~3年限条件使用；4级 60≤S&lt;70 缺陷严重，应重大维修。计算结果仅供检验评价参考，以标准原文和检验机构判定为准。</div>
 </div>
 <script>
 const names=['u1外防腐层','u2阴极保护','u3土壤腐蚀','u4杂散电流','u5排流效果'];

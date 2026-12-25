@@ -1,0 +1,143 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>管道检测仿真图</title><style>
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}
+header{background:#1450a0;color:#fff;padding:16px}h1{margin:0;font-size:20px}.sub{opacity:.88;font-size:13px;margin-top:4px;line-height:1.6}
+.bar{position:sticky;top:0;background:#fff;padding:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);z-index:2;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar a{background:#1450a0;color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:700}
+.bar button{border:1px solid #1450a0;background:#fff;color:#1450a0;padding:8px 14px;border-radius:8px;font-weight:700;cursor:pointer}
+.bar label{font-size:14px}.note{margin:10px;background:#fff7e6;border:1px solid #f0c36d;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.7}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;padding:10px}
+.card{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card h2{font-size:17px;margin:2px 0 6px}.card p{font-size:14px;line-height:1.7;color:#444;margin:6px 0}
+canvas{width:100%;height:auto;display:block;background:#eef4fb;border-radius:8px;touch-action:manipulation}
+.tag{display:inline-block;background:#e8f1fc;color:#1450a0;font-size:12px;padding:2px 8px;border-radius:10px;margin-right:4px}
+footer{color:#888;font-size:12px;padding:16px;text-align:center;line-height:1.7}
+@media(max-width:480px){.grid{grid-template-columns:1fr;padding:8px}}
+</style></head><body>
+<header><h1>🔬 管道检测仿真图</h1><div class="sub">内检测 · 腐蚀 · 阴极保护 · 杂散电流 · 防腐层 · 应力应变 · 泄漏 · 数字孪生</div></header>
+<div class="bar"><a href="index.html">← 返回标准查询</a><a href="calc.html" style="background:#ff8c00">🧮 腐蚀防护计算</a>
+<button id="playBtn">⏸ 暂停动画</button><label>速度 <input id="speed" type="range" min="0.3" max="2.5" step="0.1" value="1"></label></div>
+<div class="note">⚠️ 本页全部为<b>示意图</b>，用网页绘图模拟检测原理和典型图谱形态，<b>不是实测数据</b>，不能作为检验结论依据。点任意图可单独暂停/继续。</div>
+<div class="grid" id="grid"></div>
+<footer>仿真图为原理示意，实际检测应按现行标准执行，可在首页查询对应标准全文。</footer>
+<script>
+"use strict";
+const CARDS=[
+{id:"ili",t:"1. 内检测（漏磁 / 超声 / 几何）",tags:["清管器行进","缺陷信号"],p:"检测器在管内随流体行进，漏磁看金属损失、超声测壁厚、几何测变形。下方波形为传感器经过缺陷时的信号示意。"},
+{id:"corr",t:"2. 腐蚀减薄云图",tags:["壁厚云图","点蚀"],p:"把管壁展开成平面，颜色越红减薄越严重。用于看腐蚀分布和最薄点位置（示意）。"},
+{id:"cp",t:"3. 阴极保护电位分布",tags:["CIPS","-850mV准则"],p:"沿管道的保护电位曲线，虚线为 -850mV 准则线；曲线高于准则线的区段表示保护不足（示意）。"},
+{id:"stray",t:"4. 杂散电流干扰",tags:["电流流入/流出","电位梯度"],p:"杂散电流从一处流入管道、另一处流出，流出点易发生腐蚀（示意箭头为电流方向）。"},
+{id:"coat",t:"5. 防腐层破损定位",tags:["PCM / DCVG","破损点"],p:"地面检测沿管线定位防腐层破损点，柱高示意破损严重程度分级（示意）。"},
+{id:"stress",t:"6. 应力应变（沉降 / 悬空）",tags:["弯曲变形","应变集中"],p:"地基沉降或冲刷悬空使管道弯曲，颜色越红应变越大，弯曲段为重点监测部位（示意）。"},
+{id:"leak",t:"7. 泄漏扩散与压力波",tags:["泄漏羽流","压力突降"],p:"泄漏点介质喷出扩散，同时压力波向上下游传播，负压波法据此定位泄漏（示意）。"},
+{id:"twin",t:"8. 管道数字孪生",tags:["三维管段","数据挂载"],p:"把真实管道建成三维模型，检测、电位、压力等数据挂到对应管段上统一查看（示意）。"}
+];
+const grid=document.getElementById("grid");
+CARDS.forEach(c=>{
+ const d=document.createElement("div");d.className="card";
+ d.innerHTML="<h2>"+c.t+"</h2>"+c.tags.map(x=>'<span class="tag">'+x+"</span>").join("")+
+ '<canvas id="cv-'+c.id+'" width="640" height="320"></canvas><p>'+c.p+"</p>";
+ grid.appendChild(d);
+});
+let playing=true,speed=1;const paused={};
+document.getElementById("playBtn").onclick=function(){playing=!playing;this.textContent=playing?"⏸ 暂停动画":"▶ 播放动画";};
+document.getElementById("speed").oninput=function(){speed=parseFloat(this.value);};
+CARDS.forEach(c=>{document.getElementById("cv-"+c.id).onclick=()=>{paused[c.id]=!paused[c.id];};});
+function ctx(id){return document.getElementById("cv-"+id).getContext("2d");}
+function pipe(g,x,y,w,h){const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,"#9db8d6");gr.addColorStop(.5,"#dbe9f7");gr.addColorStop(1,"#7d9cc2");g.fillStyle=gr;g.fillRect(x,y,w,h);g.strokeStyle="#1450a0";g.lineWidth=3;g.strokeRect(x,y,w,h);}
+function txt(g,s,x,y,c){g.fillStyle=c||"#1450a0";g.font="bold 17px sans-serif";g.fillText(s,x,y);}
+function drawILI(g,t){
+ g.clearRect(0,0,640,320);pipe(g,30,70,580,110);
+ g.fillStyle="#c0392b";g.beginPath();g.ellipse(470,180,34,12,0,0,7);g.fill();txt(g,"金属损失",430,215,"#c0392b");
+ const x=60+((t*70)%520);
+ g.fillStyle="#e67e22";g.fillRect(x,92,86,66);g.fillStyle="#1450a0";g.fillRect(x+8,82,14,86);g.fillRect(x+64,82,14,86);
+ g.fillStyle="#fff";g.font="bold 16px sans-serif";g.fillText("检测器",x+18,130);
+ for(let i=0;i<6;i++){g.strokeStyle="rgba(20,80,160,.55)";g.lineWidth=2;g.beginPath();g.arc(x+43,125,26+i*9,Math.PI*1.15,Math.PI*1.85);g.stroke();}
+ g.strokeStyle="#bbb";g.beginPath();g.moveTo(30,275);g.lineTo(610,275);g.stroke();
+ g.strokeStyle="#c0392b";g.lineWidth=3;g.beginPath();
+ for(let i=0;i<=580;i+=4){const px=30+i;const d=Math.exp(-Math.pow((px-470)/26,2));const y=275-d*52+Math.sin(i/9+t*4)*2;i===0?g.moveTo(px,y):g.lineTo(px,y);}
+ g.stroke();txt(g,"缺陷信号波形（示意）",30,250);
+}
+function drawCorr(g,t){
+ g.clearRect(0,0,640,320);
+ for(let i=0;i<32;i++)for(let j=0;j<14;j++){
+  const dx=i-21,dy=j-7;const v=Math.exp(-(dx*dx/28+dy*dy/7))+0.35*Math.exp(-(Math.pow(i-8,2)/18+Math.pow(j-4,2)/5));
+  const r=Math.min(255,Math.floor(70+v*230)),b=Math.max(40,Math.floor(220-v*210));
+  g.fillStyle="rgb("+r+",120,"+b+")";g.fillRect(40+i*17.5,45+j*17.5,16.5,16.5);
+ }
+ g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.arc(40+21*17.5,45+7*17.5,26+Math.sin(t*3)*5,0,7);g.stroke();
+ txt(g,"管壁展开图：红=减薄严重",40,32);txt(g,"最薄点",430,300,"#c0392b");
+}
+function drawCP(g,t){
+ g.clearRect(0,0,640,320);pipe(g,30,255,580,34);
+ g.strokeStyle="#888";g.setLineDash([7,6]);g.beginPath();g.moveTo(30,150);g.lineTo(610,150);g.stroke();g.setLineDash([]);
+ txt(g,"-850 mV 准则线",455,142,"#666");
+ g.strokeStyle="#1450a0";g.lineWidth=4;g.beginPath();
+ for(let i=0;i<=580;i+=4){const x=30+i;const v=-1050+330*Math.exp(-Math.pow((x-430)/85,2))+45*Math.sin(x/55+t*1.5);const y=255-(Math.abs(v)-500)/3.4;i===0?g.moveTo(x,y):g.lineTo(x,y);}
+ g.stroke();
+ [110,300,490].forEach(x=>{g.fillStyle="#e67e22";g.fillRect(x-4,205,8,50);txt(g,"测试桩",x-26,200,"#e67e22");});
+ txt(g,"保护电位沿线分布（示意）",30,36);txt(g,"保护不足区",385,95,"#c0392b");
+}
+function drawStray(g,t){
+ g.clearRect(0,0,640,320);g.fillStyle="#e8dcc3";g.fillRect(0,190,640,130);txt(g,"土壤",30,215,"#8a6d3b");
+ pipe(g,30,225,580,52);
+ g.fillStyle="#555";g.fillRect(70,60,90,16);txt(g,"干扰源（轨道/接地极）",55,50,"#555");
+ function arrow(x1,y1,x2,y2,c){g.strokeStyle=c;g.fillStyle=c;g.lineWidth=4;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();const a=Math.atan2(y2-y1,x2-x1);g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-14*Math.cos(a-.45),y2-14*Math.sin(a-.45));g.lineTo(x2-14*Math.cos(a+.45),y2-14*Math.sin(a+.45));g.fill();}
+ const k=(Math.sin(t*3)+1)/2;
+ arrow(150,80,215,222,"#2e9e4f");arrow(430,222,520,110,"#c0392b");
+ g.fillStyle="rgba(192,57,43,"+(0.35+0.5*k)+")";g.beginPath();g.arc(430,251,20+8*k,0,7);g.fill();
+ txt(g,"电流流入",160,160,"#2e9e4f");txt(g,"电流流出·易腐蚀",445,180,"#c0392b");
+}
+function drawCoat(g,t){
+ g.clearRect(0,0,640,320);g.fillStyle="#e8dcc3";g.fillRect(0,120,640,200);
+ g.strokeStyle="#1450a0";g.lineWidth=16;g.beginPath();g.moveTo(30,215);g.lineTo(610,215);g.stroke();
+ txt(g,"埋地管道（俯视示意）",30,40);
+ const pts=[[150,40],[320,95],[475,65],[555,30]];
+ pts.forEach((p,i)=>{const x=p[0],h=p[1];
+  g.fillStyle=i===1?"#c0392b":"#e67e22";g.fillRect(x-13,215-h,26,h);
+  g.strokeStyle="rgba(192,57,43,.7)";g.lineWidth=3;g.beginPath();g.arc(x,215,18+((t*24+i*14)%26),0,7);g.stroke();
+  txt(g,"破损"+(i+1),x-26,245,"#c0392b");});
+ txt(g,"柱高=破损程度（示意分级）",330,40);
+}
+function drawStress(g,t){
+ g.clearRect(0,0,640,320);g.fillStyle="#e8dcc3";g.beginPath();g.moveTo(0,320);g.lineTo(0,235);g.lineTo(215,235);g.quadraticCurveTo(320,300,425,235);g.lineTo(640,235);g.lineTo(640,320);g.fill();
+ txt(g,"沉降/冲刷区",275,312,"#8a6d3b");
+ for(let i=0;i<40;i++){const x=30+i*14.6;const sag=52*Math.exp(-Math.pow((x-320)/115,2));const y=175+sag;
+  const v=Math.exp(-Math.pow((x-320)/100,2));g.fillStyle="rgb("+Math.floor(80+v*175)+","+Math.floor(150-v*90)+",200)";
+  g.save();g.translate(x,y);g.rotate(Math.atan((52*Math.exp(-Math.pow((x+8-320)/115,2))-sag)/8));g.fillRect(-8,-24,16,48);g.restore();}
+ txt(g,"管道弯曲变形：红=应变大",30,40);
+ g.strokeStyle="#c0392b";g.lineWidth=3;g.beginPath();g.arc(320,227,34+Math.sin(t*3)*4,0,7);g.stroke();
+}
+function drawLeak(g,t){
+ g.clearRect(0,0,640,320);pipe(g,30,215,580,58);txt(g,"管道",30,205);
+ g.fillStyle="#333";g.beginPath();g.arc(320,215,9,0,7);g.fill();txt(g,"泄漏点",292,300,"#c0392b");
+ for(let i=0;i<70;i++){const ph=((t*0.55+i/70)%1);const x=320+Math.sin(i*7.3)*95*ph+ph*ph*130;const y=212-ph*165;
+  g.fillStyle="rgba(230,126,34,"+(0.75*(1-ph))+")";g.beginPath();g.arc(x,y,5+ph*24,0,7);g.fill();}
+ [150,490].forEach(x=>{g.fillStyle="#1450a0";g.fillRect(x-5,165,10,50);txt(g,"压力传感器",x-48,155);});
+ const w=((t*90)%290);g.strokeStyle="rgba(20,80,160,.65)";g.lineWidth=3;
+ g.beginPath();g.arc(320,244,w,Math.PI,Math.PI*1.5);g.stroke();g.beginPath();g.arc(320,244,w,-Math.PI/2,0);g.stroke();
+ txt(g,"压力波向两侧传播（示意）",30,40);
+}
+function drawTwin(g,t){
+ g.clearRect(0,0,640,320);
+ function seg(x,y,c){g.fillStyle=c;g.beginPath();g.moveTo(x,y);g.lineTo(x+120,y-42);g.lineTo(x+150,y-18);g.lineTo(x+30,y+24);g.closePath();g.fill();
+  g.fillStyle="rgba(255,255,255,.35)";g.beginPath();g.moveTo(x,y);g.lineTo(x+120,y-42);g.lineTo(x+132,y-32);g.lineTo(x+12,y+10);g.closePath();g.fill();}
+ seg(50,235,"#7d9cc2");seg(185,188,"#5b8cc0");seg(320,141,"#e67e22");seg(455,94,"#7d9cc2");
+ [[95,205],[235,158],[370,111],[505,64]].forEach((p,i)=>{
+  g.fillStyle=i===2?"#c0392b":"#2e9e4f";g.beginPath();g.arc(p[0],p[1],9+Math.sin(t*3+i)*2,0,7);g.fill();
+  g.strokeStyle="rgba(20,80,160,.5)";g.lineWidth=2;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0],p[1]-44);g.stroke();
+  g.fillStyle="#fff";g.strokeStyle="#1450a0";g.fillRect(p[0]-42,p[1]-78,92,32);g.strokeRect(p[0]-42,p[1]-78,92,32);
+  g.fillStyle="#1450a0";g.font="bold 14px sans-serif";g.fillText(["电位 正常","压力 正常","⚠ 关注","壁厚 正常"][i],p[0]-36,p[1]-57);});
+ txt(g,"三维管段 + 数据挂载（示意）",30,36);
+}
+const DRAW={ili:drawILI,corr:drawCorr,cp:drawCP,stray:drawStray,coat:drawCoat,stress:drawStress,leak:drawLeak,twin:drawTwin};
+const G={};CARDS.forEach(c=>G[c.id]=ctx(c.id));
+let start=performance.now(),acc=0,last=start;
+function frame(now){
+ const dt=Math.min(0.05,(now-last)/1000);last=now;
+ if(playing)acc+=dt*speed;
+ CARDS.forEach(c=>{if(!paused[c.id])DRAW[c.id](G[c.id],acc);});
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>

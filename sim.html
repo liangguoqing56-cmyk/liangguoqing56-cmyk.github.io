@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>管道检测仿真与数据图形</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f4f6f9;color:#1f2937}
 header{background:#17579e;color:#fff;padding:14px 16px}h1{margin:0;font-size:19px}.sub{opacity:.9;font-size:13px;margin-top:4px;line-height:1.6}
@@ -299,6 +299,8 @@ function cover_drawCorr(g,t){
   g.fillStyle="rgb("+r+",120,"+b+")";g.fillRect(40+i*17.5,45+j*17.5,16.5,16.5);
  }
  g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.arc(40+21*17.5,45+7*17.5,26+Math.sin(t*3)*5,0,7);g.stroke();
+ const scanX=40+((t*90)%560);g.strokeStyle="rgba(255,255,255,.9)";g.lineWidth=4;
+ g.beginPath();g.moveTo(scanX,45);g.lineTo(scanX,290);g.stroke();
  coverTxt(g,"管壁展开图：红=减薄严重",40,32);coverTxt(g,"最薄点",430,300,"#c0392b");
 }
 function cover_drawCP(g,t){
@@ -309,6 +311,10 @@ function cover_drawCP(g,t){
  for(let i=0;i<=580;i+=4){const x=30+i;const v=-1050+330*Math.exp(-Math.pow((x-430)/85,2))+45*Math.sin(x/55+t*1.5);const y=255-(Math.abs(v)-500)/3.4;i===0?g.moveTo(x,y):g.lineTo(x,y);}
  g.stroke();
  [110,300,490].forEach(x=>{g.fillStyle="#e67e22";g.fillRect(x-4,205,8,50);coverTxt(g,"测试桩",x-26,200,"#e67e22");});
+ const dotX=30+((t*110)%580);const dotV=-1050+330*Math.exp(-Math.pow((dotX-430)/85,2))+45*Math.sin(dotX/55+t*1.5);
+ const dotY=255-(Math.abs(dotV)-500)/3.4;
+ g.fillStyle="#c0392b";g.strokeStyle="#fff";g.lineWidth=3;
+ g.beginPath();g.arc(dotX,dotY,11,0,7);g.fill();g.stroke();
  coverTxt(g,"保护电位沿线分布（示意）",30,36);coverTxt(g,"保护不足区",385,95,"#c0392b");
 }
 function cover_drawStray(g,t){
@@ -318,6 +324,9 @@ function cover_drawStray(g,t){
  function arrow(x1,y1,x2,y2,c){g.strokeStyle=c;g.fillStyle=c;g.lineWidth=4;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();const a=Math.atan2(y2-y1,x2-x1);g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-14*Math.cos(a-.45),y2-14*Math.sin(a-.45));g.lineTo(x2-14*Math.cos(a+.45),y2-14*Math.sin(a+.45));g.fill();}
  const k=(Math.sin(t*3)+1)/2;
  arrow(150,80,215,222,"#2e9e4f");arrow(430,222,520,110,"#c0392b");
+ for(let i=0;i<3;i++){const p=((t*0.45+i/3)%1);
+  g.fillStyle="#2e9e4f";g.beginPath();g.arc(150+65*p,80+142*p,8,0,7);g.fill();
+  g.fillStyle="#c0392b";g.beginPath();g.arc(430+90*p,222-112*p,8,0,7);g.fill();}
  g.fillStyle="rgba(192,57,43,"+(0.35+0.5*k)+")";g.beginPath();g.arc(430,251,20+8*k,0,7);g.fill();
  coverTxt(g,"电流流入",160,160,"#2e9e4f");coverTxt(g,"电流流出·易腐蚀",445,180,"#c0392b");
 }
@@ -356,7 +365,8 @@ function cover_drawTwin(g,t){
  function seg(x,y,c){g.fillStyle=c;g.beginPath();g.moveTo(x,y);g.lineTo(x+120,y-42);g.lineTo(x+150,y-18);g.lineTo(x+30,y+24);g.closePath();g.fill();
   g.fillStyle="rgba(255,255,255,.35)";g.beginPath();g.moveTo(x,y);g.lineTo(x+120,y-42);g.lineTo(x+132,y-32);g.lineTo(x+12,y+10);g.closePath();g.fill();}
  seg(50,235,"#7d9cc2");seg(185,188,"#5b8cc0");seg(320,141,"#e67e22");seg(455,94,"#7d9cc2");
- [[95,205],[235,158],[370,111],[505,64]].forEach((p,i)=>{
+ [[95,205],[235,158],[370,111],[505,64]].forEach((p0,i)=>{
+  const p=[p0[0],p0[1]+Math.sin(t*3+i*1.4)*7];
   g.fillStyle=i===2?"#c0392b":"#2e9e4f";g.beginPath();g.arc(p[0],p[1],9+Math.sin(t*3+i)*2,0,7);g.fill();
   g.strokeStyle="rgba(20,80,160,.5)";g.lineWidth=2;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0],p[1]-44);g.stroke();
   g.fillStyle="#fff";g.strokeStyle="#1450a0";g.fillRect(p[0]-42,p[1]-78,92,32);g.strokeRect(p[0]-42,p[1]-78,92,32);
@@ -364,9 +374,24 @@ function cover_drawTwin(g,t){
  coverTxt(g,"三维管段 + 数据挂载（示意）",30,36);
 }
 const COVER_DRAW={ili:cover_drawILI,corr:cover_drawCorr,cp:cover_drawCP,stray:cover_drawStray,coat:cover_drawCoat,stress:cover_drawStress,leak:cover_drawLeak,twin:cover_drawTwin};
-let coverAnimId=null,coverT0=null;
-function startCovers(list){if(coverAnimId)cancelAnimationFrame(coverAnimId);coverT0=performance.now();function fr(now){const t=(now-coverT0)/1000;list.forEach(function(c){COVER_DRAW[c.id](c.ctx,t)});coverAnimId=requestAnimationFrame(fr)}coverAnimId=requestAnimationFrame(fr)}
-function stopCovers(){if(coverAnimId)cancelAnimationFrame(coverAnimId);coverAnimId=null}
+let coverAnimId=null,coverT0=null,coverList=[],coverRunning=false,coverTimer=null,lastCoverDraw=0;
+function drawCovers(now){const t=(now-coverT0)/1000;coverList.forEach(function(c){try{COVER_DRAW[c.id](c.ctx,t)}catch(e){}})}
+function startCovers(list){
+ stopCovers();coverList=list;coverRunning=true;coverT0=performance.now();lastCoverDraw=0;
+ drawCovers(coverT0+16);
+ function fr(now){if(!coverRunning)return;coverAnimId=requestAnimationFrame(fr);
+  if(now-lastCoverDraw<33)return;lastCoverDraw=now;drawCovers(now);}
+ coverAnimId=requestAnimationFrame(fr);
+ coverTimer=setInterval(function(){if(!coverRunning)return;const now=performance.now();
+  if(now-lastCoverDraw>90){lastCoverDraw=now;drawCovers(now);}},50);
+}
+function stopCovers(){coverRunning=false;
+ if(coverAnimId)cancelAnimationFrame(coverAnimId);coverAnimId=null;
+ if(coverTimer)clearInterval(coverTimer);coverTimer=null;}
+function resumeCovers(force){const lv=$("#listView");
+ if(coverList.length&&lv&&lv.style.display!=="none"&&(force||!coverRunning))startCovers(coverList);}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)resumeCovers(true);});
+window.addEventListener("pageshow",function(){resumeCovers(true);});
 function thumb(cv,mod){
  const rows=state[mod.id].rows,f={};mod.fields.forEach(fd=>f[fd[0]]=fd[2]);
  draw3D(cv,mod,rows,f,0.6);

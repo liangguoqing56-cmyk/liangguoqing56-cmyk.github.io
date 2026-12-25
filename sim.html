@@ -9,7 +9,7 @@ header{background:#17579e;color:#fff;padding:14px 16px}h1{margin:0;font-size:19p
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.07);cursor:pointer}
 .card h2{font-size:16px;margin:4px 0 6px}.card p{font-size:13px;line-height:1.65;color:#4b5563;margin:4px 0 10px}
-canvas{width:100%;height:auto;display:block;background:#eaf2fa;border-radius:8px}
+canvas{width:100%;height:auto;display:block;background:#eef4fb;border-radius:8px}
 .btn{display:inline-block;border:1px solid #17579e;background:#17579e;color:#fff;padding:6px 14px;border-radius:6px;font-size:14px;cursor:pointer;text-decoration:none}
 .btn.ghost{background:#fff;color:#17579e}.btn.gray{border-color:#9ca3af;background:#fff;color:#374151}
 .detail{display:none}.detail.open{display:block}
@@ -277,24 +277,116 @@ function draw3D(cv,mod,rows,f,rot){
  ctx.fillStyle="rgba(255,255,255,.9)";ctx.font="12px sans-serif";ctx.textAlign="left";
  ctx.fillText("3D管段（拖动可旋转）· 圆点=数据点",10,18);
 }
+function coverPipe(g,x,y,w,h){const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,"#9db8d6");gr.addColorStop(.5,"#dbe9f7");gr.addColorStop(1,"#7d9cc2");g.fillStyle=gr;g.fillRect(x,y,w,h);g.strokeStyle="#1450a0";g.lineWidth=3;g.strokeRect(x,y,w,h);}
+function coverTxt(g,s,x,y,c){g.fillStyle=c||"#1450a0";g.font="bold 17px sans-serif";g.fillText(s,x,y);}
+function cover_drawILI(g,t){
+ g.clearRect(0,0,640,320);coverPipe(g,30,70,580,110);
+ g.fillStyle="#c0392b";g.beginPath();g.ellipse(470,180,34,12,0,0,7);g.fill();coverTxt(g,"金属损失",430,215,"#c0392b");
+ const x=60+((t*70)%520);
+ g.fillStyle="#e67e22";g.fillRect(x,92,86,66);g.fillStyle="#1450a0";g.fillRect(x+8,82,14,86);g.fillRect(x+64,82,14,86);
+ g.fillStyle="#fff";g.font="bold 16px sans-serif";g.fillText("检测器",x+18,130);
+ for(let i=0;i<6;i++){g.strokeStyle="rgba(20,80,160,.55)";g.lineWidth=2;g.beginPath();g.arc(x+43,125,26+i*9,Math.PI*1.15,Math.PI*1.85);g.stroke();}
+ g.strokeStyle="#bbb";g.beginPath();g.moveTo(30,275);g.lineTo(610,275);g.stroke();
+ g.strokeStyle="#c0392b";g.lineWidth=3;g.beginPath();
+ for(let i=0;i<=580;i+=4){const px=30+i;const d=Math.exp(-Math.pow((px-470)/26,2));const y=275-d*52+Math.sin(i/9+t*4)*2;i===0?g.moveTo(px,y):g.lineTo(px,y);}
+ g.stroke();coverTxt(g,"缺陷信号波形（示意）",30,250);
+}
+function cover_drawCorr(g,t){
+ g.clearRect(0,0,640,320);
+ for(let i=0;i<32;i++)for(let j=0;j<14;j++){
+  const dx=i-21,dy=j-7;const v=Math.exp(-(dx*dx/28+dy*dy/7))+0.35*Math.exp(-(Math.pow(i-8,2)/18+Math.pow(j-4,2)/5));
+  const r=Math.min(255,Math.floor(70+v*230)),b=Math.max(40,Math.floor(220-v*210));
+  g.fillStyle="rgb("+r+",120,"+b+")";g.fillRect(40+i*17.5,45+j*17.5,16.5,16.5);
+ }
+ g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.arc(40+21*17.5,45+7*17.5,26+Math.sin(t*3)*5,0,7);g.stroke();
+ coverTxt(g,"管壁展开图：红=减薄严重",40,32);coverTxt(g,"最薄点",430,300,"#c0392b");
+}
+function cover_drawCP(g,t){
+ g.clearRect(0,0,640,320);coverPipe(g,30,255,580,34);
+ g.strokeStyle="#888";g.setLineDash([7,6]);g.beginPath();g.moveTo(30,150);g.lineTo(610,150);g.stroke();g.setLineDash([]);
+ coverTxt(g,"-850 mV 准则线",455,142,"#666");
+ g.strokeStyle="#1450a0";g.lineWidth=4;g.beginPath();
+ for(let i=0;i<=580;i+=4){const x=30+i;const v=-1050+330*Math.exp(-Math.pow((x-430)/85,2))+45*Math.sin(x/55+t*1.5);const y=255-(Math.abs(v)-500)/3.4;i===0?g.moveTo(x,y):g.lineTo(x,y);}
+ g.stroke();
+ [110,300,490].forEach(x=>{g.fillStyle="#e67e22";g.fillRect(x-4,205,8,50);coverTxt(g,"测试桩",x-26,200,"#e67e22");});
+ coverTxt(g,"保护电位沿线分布（示意）",30,36);coverTxt(g,"保护不足区",385,95,"#c0392b");
+}
+function cover_drawStray(g,t){
+ g.clearRect(0,0,640,320);g.fillStyle="#e8dcc3";g.fillRect(0,190,640,130);coverTxt(g,"土壤",30,215,"#8a6d3b");
+ coverPipe(g,30,225,580,52);
+ g.fillStyle="#555";g.fillRect(70,60,90,16);coverTxt(g,"干扰源（轨道/接地极）",55,50,"#555");
+ function arrow(x1,y1,x2,y2,c){g.strokeStyle=c;g.fillStyle=c;g.lineWidth=4;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();const a=Math.atan2(y2-y1,x2-x1);g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-14*Math.cos(a-.45),y2-14*Math.sin(a-.45));g.lineTo(x2-14*Math.cos(a+.45),y2-14*Math.sin(a+.45));g.fill();}
+ const k=(Math.sin(t*3)+1)/2;
+ arrow(150,80,215,222,"#2e9e4f");arrow(430,222,520,110,"#c0392b");
+ g.fillStyle="rgba(192,57,43,"+(0.35+0.5*k)+")";g.beginPath();g.arc(430,251,20+8*k,0,7);g.fill();
+ coverTxt(g,"电流流入",160,160,"#2e9e4f");coverTxt(g,"电流流出·易腐蚀",445,180,"#c0392b");
+}
+function cover_drawCoat(g,t){
+ g.clearRect(0,0,640,320);g.fillStyle="#e8dcc3";g.fillRect(0,120,640,200);
+ g.strokeStyle="#1450a0";g.lineWidth=16;g.beginPath();g.moveTo(30,215);g.lineTo(610,215);g.stroke();
+ coverTxt(g,"埋地管道（俯视示意）",30,40);
+ const pts=[[150,40],[320,95],[475,65],[555,30]];
+ pts.forEach((p,i)=>{const x=p[0],h=p[1];
+  g.fillStyle=i===1?"#c0392b":"#e67e22";g.fillRect(x-13,215-h,26,h);
+  g.strokeStyle="rgba(192,57,43,.7)";g.lineWidth=3;g.beginPath();g.arc(x,215,18+((t*24+i*14)%26),0,7);g.stroke();
+  coverTxt(g,"破损"+(i+1),x-26,245,"#c0392b");});
+ coverTxt(g,"柱高=破损程度（示意分级）",330,40);
+}
+function cover_drawStress(g,t){
+ g.clearRect(0,0,640,320);g.fillStyle="#e8dcc3";g.beginPath();g.moveTo(0,320);g.lineTo(0,235);g.lineTo(215,235);g.quadraticCurveTo(320,300,425,235);g.lineTo(640,235);g.lineTo(640,320);g.fill();
+ coverTxt(g,"沉降/冲刷区",275,312,"#8a6d3b");
+ for(let i=0;i<40;i++){const x=30+i*14.6;const sag=52*Math.exp(-Math.pow((x-320)/115,2));const y=175+sag;
+  const v=Math.exp(-Math.pow((x-320)/100,2));g.fillStyle="rgb("+Math.floor(80+v*175)+","+Math.floor(150-v*90)+",200)";
+  g.save();g.translate(x,y);g.rotate(Math.atan((52*Math.exp(-Math.pow((x+8-320)/115,2))-sag)/8));g.fillRect(-8,-24,16,48);g.restore();}
+ coverTxt(g,"管道弯曲变形：红=应变大",30,40);
+ g.strokeStyle="#c0392b";g.lineWidth=3;g.beginPath();g.arc(320,227,34+Math.sin(t*3)*4,0,7);g.stroke();
+}
+function cover_drawLeak(g,t){
+ g.clearRect(0,0,640,320);coverPipe(g,30,215,580,58);coverTxt(g,"管道",30,205);
+ g.fillStyle="#333";g.beginPath();g.arc(320,215,9,0,7);g.fill();coverTxt(g,"泄漏点",292,300,"#c0392b");
+ for(let i=0;i<70;i++){const ph=((t*0.55+i/70)%1);const x=320+Math.sin(i*7.3)*95*ph+ph*ph*130;const y=212-ph*165;
+  g.fillStyle="rgba(230,126,34,"+(0.75*(1-ph))+")";g.beginPath();g.arc(x,y,5+ph*24,0,7);g.fill();}
+ [150,490].forEach(x=>{g.fillStyle="#1450a0";g.fillRect(x-5,165,10,50);coverTxt(g,"压力传感器",x-48,155);});
+ const w=((t*90)%290);g.strokeStyle="rgba(20,80,160,.65)";g.lineWidth=3;
+ g.beginPath();g.arc(320,244,w,Math.PI,Math.PI*1.5);g.stroke();g.beginPath();g.arc(320,244,w,-Math.PI/2,0);g.stroke();
+ coverTxt(g,"压力波向两侧传播（示意）",30,40);
+}
+function cover_drawTwin(g,t){
+ g.clearRect(0,0,640,320);
+ function seg(x,y,c){g.fillStyle=c;g.beginPath();g.moveTo(x,y);g.lineTo(x+120,y-42);g.lineTo(x+150,y-18);g.lineTo(x+30,y+24);g.closePath();g.fill();
+  g.fillStyle="rgba(255,255,255,.35)";g.beginPath();g.moveTo(x,y);g.lineTo(x+120,y-42);g.lineTo(x+132,y-32);g.lineTo(x+12,y+10);g.closePath();g.fill();}
+ seg(50,235,"#7d9cc2");seg(185,188,"#5b8cc0");seg(320,141,"#e67e22");seg(455,94,"#7d9cc2");
+ [[95,205],[235,158],[370,111],[505,64]].forEach((p,i)=>{
+  g.fillStyle=i===2?"#c0392b":"#2e9e4f";g.beginPath();g.arc(p[0],p[1],9+Math.sin(t*3+i)*2,0,7);g.fill();
+  g.strokeStyle="rgba(20,80,160,.5)";g.lineWidth=2;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0],p[1]-44);g.stroke();
+  g.fillStyle="#fff";g.strokeStyle="#1450a0";g.fillRect(p[0]-42,p[1]-78,92,32);g.strokeRect(p[0]-42,p[1]-78,92,32);
+  g.fillStyle="#1450a0";g.font="bold 14px sans-serif";g.fillText(["电位 正常","压力 正常","⚠ 关注","壁厚 正常"][i],p[0]-36,p[1]-57);});
+ coverTxt(g,"三维管段 + 数据挂载（示意）",30,36);
+}
+const COVER_DRAW={ili:cover_drawILI,corr:cover_drawCorr,cp:cover_drawCP,stray:cover_drawStray,coat:cover_drawCoat,stress:cover_drawStress,leak:cover_drawLeak,twin:cover_drawTwin};
+let coverAnimId=null,coverT0=null;
+function startCovers(list){if(coverAnimId)cancelAnimationFrame(coverAnimId);coverT0=performance.now();function fr(now){const t=(now-coverT0)/1000;list.forEach(function(c){COVER_DRAW[c.id](c.ctx,t)});coverAnimId=requestAnimationFrame(fr)}coverAnimId=requestAnimationFrame(fr)}
+function stopCovers(){if(coverAnimId)cancelAnimationFrame(coverAnimId);coverAnimId=null}
 function thumb(cv,mod){
  const rows=state[mod.id].rows,f={};mod.fields.forEach(fd=>f[fd[0]]=fd[2]);
  draw3D(cv,mod,rows,f,0.6);
 }
 function renderList(){
- if(animId)cancelAnimationFrame(animId);
+ if(animId)cancelAnimationFrame(animId);stopCovers();
  $("#listView").style.display="block";$("#detailView").className="detail";$("#detailView").innerHTML="";
- const g=$("#cards");g.innerHTML="";
+ const g=$("#cards");g.innerHTML="";const covers=[];
  MODS.forEach(m=>{
   const d=document.createElement("div");d.className="card";
-  d.innerHTML="<canvas></canvas><h2>"+m.icon+" "+esc(m.name)+"</h2><p>"+esc(m.desc)+"</p><span class='btn'>点进去填数据</span>";
+  d.innerHTML="<canvas width='640' height='320'></canvas><h2>"+m.icon+" "+esc(m.name)+"</h2><p>"+esc(m.desc)+"</p><span class='btn'>点进去填数据</span>";
   d.onclick=()=>openDetail(m.id);
   g.appendChild(d);
-  requestAnimationFrame(()=>thumb(d.querySelector("canvas"),m));
+  covers.push({id:m.id,ctx:d.querySelector("canvas").getContext("2d")});
  });
+ startCovers(covers);
  window.scrollTo(0,0);
 }
 function openDetail(id){
+ stopCovers();
  const mod=MODS.find(m=>m.id===id),st=state[id];
  $("#listView").style.display="none";
  const dv=$("#detailView");dv.className="detail open";

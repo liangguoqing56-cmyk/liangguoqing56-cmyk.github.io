@@ -67,6 +67,15 @@ const $=s=>document.querySelector(s);
 function num(v,d){const n=parseFloat(v);return isNaN(n)?(d||0):n}
 function fmt(n,d){d=d==null?2:d;return (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toString()}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function clamp(v,a,b){v=num(v);return Math.max(a,Math.min(b,v))}
+function fin(v){if(v==null||String(v).trim()==="")return NaN;const n=parseFloat(v);return isFinite(n)?n:NaN}
+function fitRange(vals,padFrac){
+ const vs=vals.filter(v=>isFinite(v));
+ if(!vs.length)return[0,1];
+ let mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs);
+ if(mn===mx){const d=Math.max(1,Math.abs(mn)*0.1);return[mn-d,mx+d]}
+ const pad=(mx-mn)*(padFrac==null?0.08:padFrac);return[mn-pad,mx+pad];
+}
 const MODS=[
 {id:"ili",icon:"🧲",name:"1. 内检测（漏磁/超声/几何）",desc:"缺陷列表导入，画深度沿里程曲线、管体展开缺陷图和3D管段缺陷位置。",
  fields:[["D","管径 mm",813],["t","壁厚 mm",11]],
@@ -146,8 +155,11 @@ function parseCSV(text){
 function rowsFromAOA(aoa,mod){
  if(!aoa||!aoa.length)return[];
  let start=0;
- const first=aoa[0].map(v=>String(v==null?"":v));
- const isHeader=first.some(v=>isNaN(parseFloat(v))&&v.trim()!=="");
+ const first=aoa[0].map(v=>String(v==null?"":v).trim());
+ const nameHit=first.some((v,j)=>v!==""&&mod.cols[j]&&(v===mod.cols[j]||mod.cols[j].indexOf(v)>=0||v.indexOf(mod.cols[j].replace(/[^\u4e00-\u9fa5]/g,""))>=0&&/[\u4e00-\u9fa5]/.test(v)));
+ const numCols=[mod.x].concat(mod.ys||[]);
+ const numBad=numCols.filter(j=>isNaN(parseFloat(first[j]))).length;
+ const isHeader=nameHit||numBad>=Math.max(1,Math.ceil(numCols.length/2));
  if(isHeader)start=1;
  const rows=[];
  for(let i=start;i<aoa.length;i++){
@@ -169,9 +181,9 @@ function axes(ctx,w,h,xmin,xmax,ymin,ymax,xlabel,ylabel){
  ctx.strokeStyle="#cbd5e1";ctx.fillStyle="#475569";ctx.font="11px sans-serif";ctx.lineWidth=1;
  for(let i=0;i<=4;i++){const y=T+ph*i/4,v=ymax-(ymax-ymin)*i/4;
   ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke();
-  ctx.textAlign="right";ctx.fillText(fmt(v,Math.abs(v)<10?1:0),L-5,y+4);}
+  ctx.textAlign="right";ctx.fillText(fmt(v,Math.abs(v)<1?3:Math.abs(v)<10?2:Math.abs(v)<100?1:0),L-5,y+4);}
  for(let i=0;i<=4;i++){const x=L+pw*i/4,v=xmin+(xmax-xmin)*i/4;
-  ctx.textAlign="center";ctx.fillText(fmt(v,Math.abs(v)<10?1:0),x,h-18);}
+  ctx.textAlign="center";ctx.fillText(fmt(v,Math.abs(v)<1?3:Math.abs(v)<10?2:Math.abs(v)<100?1:0),Math.max(26,Math.min(w-26,x)),h-18);}
  ctx.textAlign="center";ctx.fillText(xlabel,L+pw/2,h-4);
  ctx.save();ctx.translate(13,T+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText(ylabel,0,0);ctx.restore();
  return{X:v=>L+pw*(v-xmin)/((xmax-xmin)||1),Y:v=>T+ph*(ymax-v)/((ymax-ymin)||1),L,T,pw,ph};
@@ -179,24 +191,24 @@ function axes(ctx,w,h,xmin,xmax,ymin,ymax,xlabel,ylabel){
 const COLORS=["#17579e","#dc2626","#059669","#d97706"];
 function drawCurve(cv,mod,rows,f){
  const{ctx,w,h}=setupCanvas(cv,300);
- const xs=rows.map(r=>num(r[mod.x]));
- let ymin=1e18,ymax=-1e18;
- mod.ys.forEach(yi=>rows.forEach(r=>{const v=num(r[yi]);ymin=Math.min(ymin,v);ymax=Math.max(ymax,v)}));
  const thr=mod.thrFn?mod.thrFn(f):(mod.thr||[]);
- thr.forEach(t=>{ymin=Math.min(ymin,t[0]);ymax=Math.max(ymax,t[0])});
- if(ymin===ymax){ymin-=1;ymax+=1}
- const pad=(ymax-ymin)*0.12;ymin-=pad;ymax+=pad;
- const xmin=Math.min.apply(null,xs),xmax=Math.max.apply(null,xs);
- const a=axes(ctx,w,h,xmin,xmax===xmin?xmin+1:xmax,ymin,ymax,mod.cols[mod.x],mod.yname);
+ const series=mod.ys.map(yi=>rows.map(r=>[fin(r[mod.x]),fin(r[yi])]).filter(pt=>isFinite(pt[0])&&isFinite(pt[1])).sort((a,b)=>a[0]-b[0]));
+ const allX=[],allY=[];
+ series.forEach(sr=>sr.forEach(pt=>{allX.push(pt[0]);allY.push(pt[1])}));
+ thr.forEach(t=>allY.push(t[0]));
+ if(!allX.length){ctx.fillStyle="#f8fbff";ctx.fillRect(0,0,w,h);ctx.fillStyle="#475569";ctx.font="14px sans-serif";ctx.textAlign="center";ctx.fillText("没有可绘制的数值数据，请检查数据列顺序",w/2,h/2);return}
+ const xr=fitRange(allX,0.06),yr=fitRange(allY,0.12);
+ const a=axes(ctx,w,h,xr[0],xr[1],yr[0],yr[1],mod.cols[mod.x],mod.yname);
  thr.forEach(t=>{ctx.strokeStyle=t[1];ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(a.L,a.Y(t[0]));ctx.lineTo(a.L+a.pw,a.Y(t[0]));ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle=t[1];ctx.textAlign="left";ctx.font="11px sans-serif";ctx.fillText(t[2],a.L+4,a.Y(t[0])-4);});
- mod.ys.forEach((yi,si)=>{
+  ctx.fillStyle=t[1];ctx.textAlign="left";ctx.font="11px sans-serif";ctx.fillText(t[2],a.L+4,Math.max(12,a.Y(t[0])-4));});
+ series.forEach((sr,si)=>{
+  if(!sr.length)return;
   ctx.strokeStyle=COLORS[si%4];ctx.fillStyle=COLORS[si%4];ctx.lineWidth=2;ctx.beginPath();
-  rows.forEach((r,i)=>{const px=a.X(num(r[mod.x])),py=a.Y(num(r[yi]));i?ctx.lineTo(px,py):ctx.moveTo(px,py)});
-  ctx.stroke();
-  rows.forEach(r=>{ctx.beginPath();ctx.arc(a.X(num(r[mod.x])),a.Y(num(r[yi])),3,0,7);ctx.fill()});
+  sr.forEach((pt,i)=>{const px=a.X(pt[0]),py=a.Y(pt[1]);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});
+  if(sr.length>1)ctx.stroke();
+  sr.forEach(pt=>{ctx.beginPath();ctx.arc(a.X(pt[0]),a.Y(pt[1]),sr.length>60?2:3,0,7);ctx.fill()});
   ctx.textAlign="left";ctx.font="12px sans-serif";
-  ctx.fillText("— "+mod.cols[yi],a.L+8+si*130,14);
+  ctx.fillText("— "+mod.cols[mod.ys[si]],a.L+8+si*Math.min(150,(a.pw-16)/Math.max(1,series.length)),14);
  });
 }
 function pipeBase(ctx,w,h,bend){
@@ -224,8 +236,12 @@ function markerColor(v,mod,f){
  return "#f59e0b";
 }
 let animId=null;
-function simScaleX(rows,idx){const xs=rows.map(r=>num(r[idx]));const mn=Math.min.apply(null,xs),mx=Math.max.apply(null,xs);
- return v=>30+580*((v-mn)/((mx-mn)||1));}
+function simScaleX(rows,idx){const xs=rows.map(r=>fin(r[idx])).filter(isFinite);
+ if(!xs.length)return v=>320;
+ const mn=Math.min.apply(null,xs),mx=Math.max.apply(null,xs);
+ if(mn===mx)return v=>320;
+ const pad=(mx-mn)*0.07;
+ return v=>70+500*clamp((num(v)-(mn-pad))/((mx-mn)+2*pad),0,1);}
 function simSorted(rows,idx){return rows.slice().sort((a,b)=>num(a[idx])-num(b[idx]));}
 function simInterp(rows,idx,yi,x){const r=simSorted(rows,idx);
  if(x<=num(r[0][idx]))return num(r[0][yi]);
@@ -235,11 +251,11 @@ function simInterp(rows,idx,yi,x){const r=simSorted(rows,idx);
 function detailILI(g,t,mod,rows,f){
  g.clearRect(0,0,640,320);coverPipe(g,30,70,580,110);
  const X=simScaleX(rows,0);
- rows.forEach(r=>{const d=num(r[1]),x=X(num(r[0])),y=78+(num(r[4],6)/12)*94;
+ rows.forEach(r=>{const d=clamp(r[1],0,120),x=X(num(r[0])),y=82+(clamp(r[4]==null||r[4]===""?6:r[4],0,12)/12)*86;
   g.fillStyle=d>=80?"#c0392b":d>=50?"#e67e22":"#2e9e4f";
   g.beginPath();g.ellipse(x,y,10+d*0.28,6+d*0.1,0,0,7);g.fill();});
  const mx=rows.reduce((a,r)=>num(r[1])>num(a[1])?r:a,rows[0]);
- coverTxt(g,"最深缺陷 "+fmt(num(mx[1]),0)+"%壁厚 @"+mx[0]+"m",Math.min(430,X(num(mx[0]))-40),215,"#c0392b");
+ coverTxt(g,"最深缺陷 "+fmt(num(mx[1]),0)+"%壁厚 @"+mx[0]+"m",clamp(X(num(mx[0]))-40,30,400),215,"#c0392b");
  const x=60+((t*70)%520);
  g.fillStyle="#e67e22";g.fillRect(x,92,86,66);g.fillStyle="#1450a0";g.fillRect(x+8,82,14,86);g.fillRect(x+64,82,14,86);
  g.fillStyle="#fff";g.font="bold 16px sans-serif";g.textAlign="left";g.fillText("检测器",x+18,130);
@@ -255,18 +271,18 @@ function detailCorr(g,t,mod,rows,f){
  g.clearRect(0,0,640,320);
  const xs=rows.map(r=>num(r[0]));const mn=Math.min.apply(null,xs),mx=Math.max.apply(null,xs);
  for(let i=0;i<32;i++)for(let j=0;j<14;j++){
-  const xv=mn+(mx-mn)*i/31,clock=j/13*12;let sw=0,sv=0;
-  rows.forEach(r=>{const dx=(num(r[0])-xv)/(((mx-mn)||1)*0.22),dy=(num(r[2],6)-clock)/3.2;
+  const xv=mn===mx?mn:mn+(mx-mn)*i/31,clock=j/13*12;let sw=0,sv=0;
+  rows.forEach(r=>{const dx=mn===mx?0:(num(r[0])-xv)/((mx-mn)*0.22),dy=(clamp(r[2]==null||r[2]===""?6:r[2],0,12)-clock)/3.2;
    const wgt=1/(0.08+dx*dx+dy*dy);sw+=wgt;sv+=wgt*num(r[1]);});
   const wall=sv/sw;const v=Math.max(0,Math.min(1,(f.t0-wall)/Math.max(0.1,f.t0-f.tallow)));
   const rC=Math.min(255,Math.floor(70+v*230)),bC=Math.max(40,Math.floor(220-v*210));
   g.fillStyle="rgb("+rC+",120,"+bC+")";g.fillRect(40+i*17.5,45+j*17.5,16.5,16.5);
  }
  const minR=rows.reduce((a,r)=>num(r[1])<num(a[1])?r:a,rows[0]);
- const X=simScaleX(rows,0);const px=40+(X(num(minR[0]))-30)/580*542,py=45+(num(minR[2],6)/12)*227;
+ const X=simScaleX(rows,0);const px=clamp(40+(X(num(minR[0]))-70)/500*542,52,588),py=clamp(45+(clamp(minR[2]==null||minR[2]===""?6:minR[2],0,12)/12)*227,57,272);
  g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.arc(px,py,24+Math.sin(t*3)*5,0,7);g.stroke();
  coverTxt(g,"管壁展开图：红=减薄严重（你的测厚点）",40,32);
- coverTxt(g,"最薄 "+fmt(num(minR[1]))+"mm @"+minR[0]+"m",Math.min(430,px-30),300,"#c0392b");
+ coverTxt(g,"最薄 "+fmt(num(minR[1]))+"mm @"+minR[0]+"m",clamp(px-30,30,400),300,"#c0392b");
 }
 function detailCP(g,t,mod,rows,f){
  g.clearRect(0,0,640,320);coverPipe(g,30,255,580,34);
@@ -282,18 +298,18 @@ function detailCP(g,t,mod,rows,f){
   g.fillStyle="rgba(192,57,43,.13)";g.fillRect(X(num(sr[i-1][1])),40,X(num(sr[i][1]))-X(num(sr[i-1][1])),215);}}
  [[2,"#9db8d6",2],[3,"#1450a0",4]].forEach(cfg=>{
   g.strokeStyle=cfg[1];g.lineWidth=cfg[2];g.beginPath();
-  for(let i=0;i<=580;i+=4){const px=30+i;const km=sr[0][1]+(num(sr[sr.length-1][1])-num(sr[0][1]))*i/580;
+  for(let i=0;i<=500;i+=4){const px=70+i;const km=num(sr[0][1])+(num(sr[sr.length-1][1])-num(sr[0][1]))*i/500;
    const v=simInterp(rows,1,cfg[0],km)+Math.sin(i/55+t*1.5)*3;
    const y=Y(v);i===0?g.moveTo(px,y):g.lineTo(px,y);}
   g.stroke();});
  coverTxt(g,"ON电位",520,36,"#7d9cc2");coverTxt(g,"OFF电位",30,36);
- rows.forEach(r=>{const x=X(num(r[1]));
+ rows.forEach((r,ri)=>{const x=X(num(r[1]));
   g.fillStyle=num(r[3])>f.crit?"#c0392b":"#e67e22";g.fillRect(x-4,205,8,50);
-  g.font="bold 14px sans-serif";g.textAlign="center";g.fillText(r[0]+"#桩",x,198);
-  g.beginPath();g.arc(x,Y(num(r[3])),5,0,7);g.fill();});
+  if(rows.length<=16||ri%Math.ceil(rows.length/16)===0){g.font="bold 13px sans-serif";g.textAlign="center";g.fillText(r[0]+"#桩",clamp(x,36,604),198-(ri%2)*16);}
+  g.beginPath();g.arc(x,clamp(Y(num(r[3])),42,250),5,0,7);g.fill();});
  g.textAlign="left";
  const bad=rows.filter(r=>num(r[3])>f.crit);
- if(bad.length)coverTxt(g,"保护不足区",Math.min(500,X(num(bad[0][1]))-20),70,"#c0392b");
+ if(bad.length)coverTxt(g,"保护不足区",clamp(X(num(bad[0][1]))-20,30,500),70,"#c0392b");
  coverTxt(g,"保护电位沿线分布（你的数据）",150,36);
 }
 function detailStray(g,t,mod,rows,f){
@@ -303,11 +319,11 @@ function detailStray(g,t,mod,rows,f){
  function arrow(x1,y1,x2,y2,c){g.strokeStyle=c;g.fillStyle=c;g.lineWidth=4;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
   const a=Math.atan2(y2-y1,x2-x1);g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-14*Math.cos(a-.45),y2-14*Math.sin(a-.45));g.lineTo(x2-14*Math.cos(a+.45),y2-14*Math.sin(a+.45));g.fill();}
  const X=simScaleX(rows,0);const k=(Math.sin(t*3)+1)/2;
- rows.forEach(r=>{const x=X(num(r[0])),v=num(r[1]);
-  if(v>=0.5){arrow(x,225,x+34,150,"#c0392b");
-   g.fillStyle="rgba(192,57,43,"+(0.3+0.45*k)+")";g.beginPath();g.arc(x,251,13+v*5+6*k,0,7);g.fill();}
-  else arrow(x-26,150,x,222,"#2e9e4f");
-  g.fillStyle="#333";g.font="12px sans-serif";g.textAlign="center";g.fillText(fmt(v),x,300);});
+ rows.forEach((r,ri)=>{const x=X(num(r[0])),v=num(r[1]);
+  if(v>=0.5){arrow(x,225,clamp(x+34,40,600),150,"#c0392b");
+   g.fillStyle="rgba(192,57,43,"+(0.3+0.45*k)+")";g.beginPath();g.arc(x,251,clamp(13+Math.abs(v)*5+6*k,13,34),0,7);g.fill();}
+  else arrow(clamp(x-26,40,600),150,x,222,"#2e9e4f");
+  if(rows.length<=20||ri%Math.ceil(rows.length/20)===0){g.fillStyle="#333";g.font="12px sans-serif";g.textAlign="center";g.fillText(fmt(v),clamp(x,30,610),300);}});
  g.textAlign="left";
  coverTxt(g,"电流流入",120,140,"#2e9e4f");coverTxt(g,"电流流出·易腐蚀（梯度 mV/m）",330,120,"#c0392b");
 }
@@ -316,10 +332,10 @@ function detailCoat(g,t,mod,rows,f){
  g.strokeStyle="#1450a0";g.lineWidth=16;g.beginPath();g.moveTo(30,215);g.lineTo(610,215);g.stroke();
  coverTxt(g,"埋地管道（俯视，你的破损点）",30,40);
  const X=simScaleX(rows,0);
- rows.forEach((r,i)=>{const x=X(num(r[0])),deg=num(r[1]),h=deg*24;
+ rows.forEach((r,i)=>{const x=X(num(r[0])),deg=clamp(r[1],0,4),h=Math.max(6,deg*24);
   g.fillStyle=deg>=4?"#c0392b":deg>=3?"#e67e22":"#d9a441";g.fillRect(x-13,215-h,26,h);
   g.strokeStyle="rgba(192,57,43,.7)";g.lineWidth=3;g.beginPath();g.arc(x,215,18+((t*24+i*14)%26),0,7);g.stroke();
-  g.fillStyle="#c0392b";g.font="bold 14px sans-serif";g.textAlign="center";g.fillText(deg+"级",x,245);});
+  if(rows.length<=20||i%Math.ceil(rows.length/20)===0){g.fillStyle="#c0392b";g.font="bold 13px sans-serif";g.textAlign="center";g.fillText(num(r[1])+"级",clamp(x,30,610),245+(i%2)*18);}});
  g.textAlign="left";coverTxt(g,"柱高=破损程度",470,40);
 }
 function detailStress(g,t,mod,rows,f){
@@ -329,28 +345,31 @@ function detailStress(g,t,mod,rows,f){
  g.fillStyle="#e8dcc3";g.beginPath();g.moveTo(0,320);g.lineTo(0,235);
  g.lineTo(Math.max(0,cx-130),235);g.quadraticCurveTo(cx,305,Math.min(640,cx+130),235);
  g.lineTo(640,235);g.lineTo(640,320);g.fill();
- coverTxt(g,"沉降/冲刷区",cx-55,312,"#8a6d3b");
- const maxS=Math.max.apply(null,rows.map(r=>num(r[1])))||1;
- const maxE=Math.max.apply(null,rows.map(r=>num(r[2]||0)))||1;
+ coverTxt(g,"沉降/冲刷区",clamp(cx-55,20,520),312,"#8a6d3b");
+ const maxS=Math.max.apply(null,rows.map(r=>Math.abs(num(r[1]))))||1;
+ const maxE=Math.max.apply(null,rows.map(r=>Math.abs(num(r[2]||0))))||1;
+ const srS=simSorted(rows,0),xMn=num(srS[0][0]),xMx=num(srS[srS.length-1][0]);
  for(let i=0;i<40;i++){const x=30+i*14.6;
-  const km=num(rows[0][0])+(num(rows[rows.length-1][0])-num(rows[0][0]))*i/39;
-  const sag=simInterp(rows,0,1,km)/maxS*52;const y=175+sag;
-  const v=simInterp(rows,0,2,km)/maxE;
+  const km=xMn+(xMx-xMn)*i/39;
+  const sag=clamp(simInterp(rows,0,1,km)/maxS,-1,1)*52;const y=175+sag;
+  const v=clamp(Math.abs(simInterp(rows,0,2,km))/maxE,0,1);
   g.fillStyle="rgb("+Math.floor(80+v*175)+","+Math.floor(150-v*90)+",200)";
   g.save();g.translate(x,y);g.rotate(Math.atan((simInterp(rows,0,1,km+20)/maxS*52-sag)/8));g.fillRect(-8,-24,16,48);g.restore();}
  coverTxt(g,"管道弯曲变形：红=应变大（你的数据）",30,40);
- g.strokeStyle="#c0392b";g.lineWidth=3;g.beginPath();g.arc(cx,175+52,34+Math.sin(t*3)*4,0,7);g.stroke();
- coverTxt(g,"最大沉降 "+fmt(num(maxR[1]),0)+"mm",Math.min(460,cx-40),80,"#c0392b");
+ g.strokeStyle="#c0392b";g.lineWidth=3;g.beginPath();g.arc(clamp(cx,50,590),175+clamp(num(maxR[1])/maxS,-1,1)*52,34+Math.sin(t*3)*4,0,7);g.stroke();
+ coverTxt(g,"最大沉降 "+fmt(num(maxR[1]),0)+"mm",clamp(cx-40,30,440),80,"#c0392b");
 }
 function detailLeak(g,t,mod,rows,f){
  g.clearRect(0,0,640,320);coverPipe(g,30,215,580,58);coverTxt(g,"管道",30,205);
- const span=Math.max(3000,f.pos*1.25);const lx=30+580*Math.max(0,Math.min(1,f.pos/span));
+ const span=Math.max(3000,Math.abs(f.pos)*1.25);const lx=70+500*clamp(f.pos/span,0,1);
  g.fillStyle="#333";g.beginPath();g.arc(lx,215,9,0,7);g.fill();
- coverTxt(g,"泄漏点 "+f.pos+"m",Math.min(500,lx-40),300,"#c0392b");
- const scale=Math.min(1.4,0.5+f.hole/30+f.p0/12);
- for(let i=0;i<70;i++){const ph=((t*0.55+i/70)%1);const x=lx+Math.sin(i*7.3)*95*ph*scale+ph*ph*130*scale;const y=212-ph*165*scale;
-  g.fillStyle="rgba(230,126,34,"+(0.75*(1-ph))+")";g.beginPath();g.arc(x,y,5+ph*24,0,7);g.fill();}
- [Math.max(60,lx-190),Math.min(580,lx+190)].forEach(x=>{g.fillStyle="#1450a0";g.fillRect(x-5,165,10,50);coverTxt(g,"压力传感器",x-48,155);});
+ coverTxt(g,"泄漏点 "+f.pos+"m",clamp(lx-40,30,480),300,"#c0392b");
+ const scale=clamp(0.5+Math.abs(f.hole)/30+Math.abs(f.p0)/12,0.4,1.25);
+ for(let i=0;i<70;i++){const ph=((t*0.55+i/70)%1);const dir=lx>420?-1:1;
+  const x=clamp(lx+Math.sin(i*7.3)*80*ph*scale+dir*ph*ph*105*scale,26,614);
+  const y=clamp(212-ph*150*scale,30,240);
+  g.fillStyle="rgba(230,126,34,"+(0.75*(1-ph))+")";g.beginPath();g.arc(x,y,5+ph*20,0,7);g.fill();}
+ [clamp(lx-190,80,560),clamp(lx+190,80,560)].forEach(x=>{g.fillStyle="#1450a0";g.fillRect(x-5,165,10,50);coverTxt(g,"压力传感器",clamp(x-48,20,520),155);});
  const w=((t*90)%290);g.strokeStyle="rgba(20,80,160,.65)";g.lineWidth=3;
  g.beginPath();g.arc(lx,244,w,Math.PI,Math.PI*1.5);g.stroke();g.beginPath();g.arc(lx,244,w,-Math.PI/2,0);g.stroke();
  const sr=simSorted(rows,0);const tSpan=num(sr[sr.length-1][0])-num(sr[0][0]);
@@ -359,8 +378,12 @@ function detailLeak(g,t,mod,rows,f){
 }
 function detailTwin(g,t,mod,rows,f){
  g.clearRect(0,0,640,320);
- const n=rows.length,segW=Math.min(150,520/Math.max(1,n));
- const x0=320-(n*segW+60)/2,y0=250-(n*segW)*0.18;
+ const n=Math.max(1,rows.length);
+ let segW=Math.min(150,540/n);
+ // fit height too: rise + label must stay in frame
+ while(segW>18&&(n*segW*0.35+110>300||n*segW+40>620))segW*=0.92;
+ const x0=clamp(320-(n*segW+30)/2,8,640-n*segW-38);
+ const y0=clamp(92+(n-1)*segW*0.35+segW*0.17,120,272);
  function seg(x,y,c,w){g.fillStyle=c;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y-w*0.35);g.lineTo(x+w+30,y-w*0.35+24);g.lineTo(x+30,y+24);g.closePath();g.fill();
   g.fillStyle="rgba(255,255,255,.35)";g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y-w*0.35);g.lineTo(x+w+12,y-w*0.35+10);g.lineTo(x+12,y+10);g.closePath();g.fill();}
  rows.forEach((r,i)=>{
@@ -368,15 +391,18 @@ function detailTwin(g,t,mod,rows,f){
   const x=x0+i*segW,y=y0-i*segW*0.35;
   seg(x,y,bad?"#e67e22":(i%2?"#5b8cc0":"#7d9cc2"),segW);
   const px=x+segW/2,py=y-segW*0.17;
-  g.fillStyle=bad?"#c0392b":"#2e9e4f";g.beginPath();g.arc(px,py,9+Math.sin(t*3+i)*2,0,7);g.fill();
-  g.strokeStyle="rgba(20,80,160,.5)";g.lineWidth=2;g.beginPath();g.moveTo(px,py);g.lineTo(px,py-40);g.stroke();
+  g.fillStyle=bad?"#c0392b":"#2e9e4f";g.beginPath();g.arc(px,py,Math.min(9,Math.max(4,segW*0.12))+Math.sin(t*3+i)*1.5,0,7);g.fill();
+  if(n>24&&i%Math.ceil(n/24)!==0&&!bad)return;
+  const lw=clamp(segW*1.7,64,104),lx=clamp(px-lw/2,4,640-lw-4);
+  const ly=clamp(py-76-(i%2)*10,38,240);
+  g.strokeStyle="rgba(20,80,160,.5)";g.lineWidth=2;g.beginPath();g.moveTo(px,py);g.lineTo(px,ly+34);g.stroke();
   g.fillStyle="#fff";g.strokeStyle="#1450a0";g.lineWidth=1;
   const label=String(r[0])+" "+(bad?"⚠关注":"正常");
-  g.fillRect(px-46,py-76,98,34);g.strokeRect(px-46,py-76,98,34);
-  g.fillStyle=bad?"#c0392b":"#1450a0";g.font="bold 13px sans-serif";g.textAlign="center";
-  g.fillText(label,px+3,py-61);
+  g.fillRect(lx,ly,lw,34);g.strokeRect(lx,ly,lw,34);
+  g.fillStyle=bad?"#c0392b":"#1450a0";g.font="bold 12px sans-serif";g.textAlign="center";
+  g.fillText(label,lx+lw/2,ly+15,lw-6);
   g.font="11px sans-serif";g.fillStyle="#334155";
-  g.fillText(r[3]+"mV / "+r[4]+"mm",px+3,py-47);});
+  g.fillText(r[3]+"mV / "+r[4]+"mm",lx+lw/2,ly+29,lw-6);});
  g.textAlign="left";coverTxt(g,"三维管段 + 数据挂载（你的管段）",30,36);
 }
 const DETAIL_DRAW={ili:detailILI,corr:detailCorr,cp:detailCP,stray:detailStray,coat:detailCoat,stress:detailStress,leak:detailLeak,twin:detailTwin};
@@ -487,8 +513,11 @@ function drawGeoSim(cv,mod,rows,f){
    }
    pts.forEach((p,i)=>{
     geoMarker(ctx,X(p.lon),Y(p.lat),p.type);
-    ctx.fillStyle="#1f2937";ctx.font="11px sans-serif";ctx.textAlign="left";
-    ctx.fillText(p.name+(isFinite(p.km)?" K"+fmt(p.km,1):""),X(p.lon)+9,Y(p.lat)-7);
+    if(pts.length>30&&i%Math.ceil(pts.length/30)!==0)return;
+    ctx.fillStyle="#1f2937";ctx.font="11px sans-serif";
+    const lab=p.name+(isFinite(p.km)?" K"+fmt(p.km,1):"");
+    if(X(p.lon)>L+pw-150){ctx.textAlign="right";ctx.fillText(lab,X(p.lon)-9,clamp(Y(p.lat)-7,T+12,T+ph-4));}
+    else{ctx.textAlign="left";ctx.fillText(lab,X(p.lon)+9,clamp(Y(p.lat)-7,T+12,T+ph-4));}
    });
    // scale bar: meters per pixel
    const mPerPx=111320/(scale); // scale is px per degree lat; 1 deg lat ~111320 m
@@ -531,7 +560,7 @@ function drawGeo3D(cv,mod,rows,f,rot){
  const xy=pts.map(p=>({x:(p.lon-lo0)*111.32*cosLat,y:(p.lat-la0)*110.57,el:p.el,name:p.name,type:p.type}));
  const maxX=Math.max.apply(null,xy.map(p=>p.x).concat([0.1])),maxY=Math.max.apply(null,xy.map(p=>p.y).concat([0.1]));
  const elMin=Math.min.apply(null,xy.map(p=>p.el)),elMax=Math.max.apply(null,xy.map(p=>p.el));
- const S=Math.min(w,h)*0.62/Math.max(maxX,maxY);
+ const S=Math.min(w,h)*0.5/Math.max(maxX,maxY,0.1);
  const cx=w/2,cy=h*0.58,ca=Math.cos(rot),sa=Math.sin(rot);
  function proj(x,y,z){ // x east km, y north km, z 0..1 exaggerated
   const X=(x-maxX/2),Y=(y-maxY/2);
@@ -557,9 +586,11 @@ function drawGeo3D(cv,mod,rows,f,rot){
  linePts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
  ctx.strokeStyle="#ef4444";ctx.lineWidth=3;ctx.beginPath();
  linePts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
- xy.forEach((p,i)=>{geoMarker(ctx,linePts[i][0],linePts[i][1],p.type);
-  ctx.fillStyle="#fff";ctx.font="11px sans-serif";ctx.textAlign="left";
-  ctx.fillText(p.name,linePts[i][0]+8,linePts[i][1]-6);});
+ xy.forEach((p,i)=>{const lx=clamp(linePts[i][0],14,w-14),ly=clamp(linePts[i][1],30,h-14);geoMarker(ctx,lx,ly,p.type);
+  if(xy.length>30&&i%Math.ceil(xy.length/30)!==0)return;
+  ctx.fillStyle="#fff";ctx.font="11px sans-serif";
+  if(lx>w-130){ctx.textAlign="right";ctx.fillText(p.name,lx-8,ly-6);}
+  else{ctx.textAlign="left";ctx.fillText(p.name,lx+8,ly-6);}});
  ctx.fillStyle="rgba(255,255,255,.92)";ctx.font="12px sans-serif";ctx.textAlign="left";
  ctx.fillText("3D地形+管道（拖动旋转，高程夸张示意）",10,18);
 }
@@ -593,15 +624,17 @@ function draw3D(cv,mod,rows,f,rot){
  ctx.strokeStyle="rgba(255,255,255,.5)";ctx.beginPath();ctx.ellipse(x0,cy,R*0.32,R,0,0,7);ctx.stroke();
  ctx.beginPath();ctx.ellipse(x1,cy,R*0.32,R,0,0,7);ctx.stroke();
  // markers on surface
- rows.forEach(r=>{
-  const x=x0+(x1-x0)*((num(r[mod.x])-xmin)/((xmax-xmin)||1));
-  const clock=mod.cols.indexOf("时钟位置")>=0?num(r[mod.cols.indexOf("时钟位置")],6):6;
+ rows.forEach((r,ri)=>{
+  const xr3=fitRange(xs,0.07);
+  const x=x0+16+(x1-x0-32)*clamp((num(r[mod.x])-xr3[0])/((xr3[1]-xr3[0])||1),0,1);
+  const ci=mod.cols.indexOf("时钟位置");
+  const clock=ci>=0?clamp(r[ci]==null||r[ci]===""?6:r[ci],0,12):6;
   const a=rot+(clock/12)*Math.PI*2-Math.PI/2;
   const y=cy+Math.sin(a)*R*0.92;
   const yi=mod.id==="cp"?3:mod.ys[0];
   ctx.fillStyle=markerColor(mod.id==="twin"?(num(r[3])>f.crit||num(r[4])<f.tallow?4:1):num(r[yi]),mod.id==="twin"?{id:"coat"}:mod,f);
   ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();ctx.stroke();
-  if(mod.id==="twin"){ctx.fillStyle="#fff";ctx.font="11px sans-serif";ctx.textAlign="center";ctx.fillText(String(r[0]),x,cy-R-10)}
+  if(mod.id==="twin"&&(rows.length<=20||ri%Math.ceil(rows.length/20)===0)){ctx.fillStyle="#fff";ctx.font="11px sans-serif";ctx.textAlign="center";ctx.fillText(String(r[0]),clamp(x,34,w-34),cy-R-10-(ri%2)*13)}
  });
  ctx.fillStyle="rgba(255,255,255,.9)";ctx.font="12px sans-serif";ctx.textAlign="left";
  ctx.fillText("3D管段（拖动可旋转）· 圆点=数据点",10,18);

@@ -1,6 +1,8 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>管道检测仿真图</title>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
 body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}
 header{background:#1450a0;color:#fff;padding:16px}h1{margin:0;font-size:20px}.sub{opacity:.88;font-size:13px;margin-top:4px;line-height:1.6}
@@ -38,7 +40,15 @@ th{background:#eef4fb;text-align:center}.tblwrap{overflow:auto;max-height:260px}
 .view{display:none}.view.on{display:block}
 footer{color:#888;font-size:12px;padding:16px;text-align:center;line-height:1.7}
 @media(max-width:1100px){.grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:640px){.grid{grid-template-columns:1fr;padding:8px}}
+#geoMap{height:460px;border-radius:8px;z-index:1;background:#dbe7f3}
+.geo-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.geo-tools label{font-size:13px}
+.geo-pin{background:transparent;border:none}
+.geo-pin .dot{display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:11px;font-weight:700;color:#1f2937;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.geo-pin .mk{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);flex:none}
+.geo-pop{font-size:13px;line-height:1.9}
+.geo-pop input,.geo-pop select{padding:4px 6px;border:1px solid #cbd5e1;border-radius:5px;font-size:13px}
+@media(max-width:640px){.grid{grid-template-columns:1fr;padding:8px}#geoMap{height:400px}}
 </style></head><body>
 <header><h1>🔬 管道检测仿真图</h1><div class="sub">内检测 · 腐蚀 · 阴极保护 · 杂散电流 · 防腐层 · 应力应变 · 泄漏 · 数字孪生 · 地形管道图</div></header>
 <div id="listView">
@@ -105,7 +115,7 @@ const MODS=[
  ex:[["A段",0,6.3,-940,10.8],["B段",1.2,6.25,-905,10.4],["C段",2.4,6.2,-690,9.3],["D段",3.6,6.15,-920,10.1],["E段",4.8,6.1,-870,9.8],["F段",6.0,6.05,-815,8.6]],
  judge(r,f){const bad=r.filter(a=>num(a[3])>f.crit||num(a[4])<f.tallow);
   return{t:"共 "+r.length+" 个管段，关注段 "+bad.length+" 个"+(bad.length?"："+bad.map(a=>a[0]+"（电位"+a[3]+"mV，壁厚"+a[4]+"mm）").join("；")+"。":"，各段电位和壁厚均在限值内。"),warn:bad.length>0}}},
-{id:"geo",icon:"🗺️",name:"9. 地形管道图",desc:"经纬度坐标点导入，在地形示意底图上按顺序连成管道线路，带经纬度网格、指北针、比例尺和图例；曲线图为里程-高程剖面，3D图为地形与线路立体图。地形为示意底图，不是实测地形。",
+{id:"geo",icon:"🗺️",name:"9. 地形管道图",desc:"真实卫星地图上编辑管道线路：可放大缩小、拖动、定位当前位置，点击地图加点，拖动标记改位置，点标记改点名/类型；也可填/传经纬度坐标表。曲线图为里程-高程剖面，3D图为地形与线路立体图。坐标为WGS84经纬度。",
  fields:[],
  cols:["点名","经度","纬度","里程km","高程m","类型"],x:3,ys:[4],yname:"高程 m",thr:[],
  ex:[["起点站",105.4200,31.6200,0,420,"站场"],["1#测试桩",105.4385,31.6280,1.9,455,"测试桩"],["河流穿越",105.4550,31.6345,3.6,398,"穿越"],["2#测试桩",105.4720,31.6450,5.5,470,"测试桩"],["阀室",105.4900,31.6520,7.4,512,"阀室"],["3#测试桩",105.5080,31.6630,9.4,486,"测试桩"],["公路穿越",105.5240,31.6710,11.1,445,"穿越"],["终点站",105.5420,31.6800,13.0,430,"站场"]],
@@ -119,7 +129,7 @@ const MODS=[
    len+=6371*2*Math.asin(Math.sqrt(a));}
   const types={};pts.forEach(a=>{const t=String(a[5]||"点");types[t]=(types[t]||0)+1});
   const els=pts.map(a=>num(a[4]));const mls=pts.map(a=>num(a[3]));
-  return{t:"坐标点 "+pts.length+" 个（"+Object.keys(types).map(k=>k+" "+types[k]).join("、")+"），按经纬度折线估算线路长约 "+fmt(len)+" km，里程 "+fmt(Math.min.apply(null,mls),1)+"~"+fmt(Math.max.apply(null,mls),1)+" km，高程 "+fmt(Math.min.apply(null,els),0)+"~"+fmt(Math.max.apply(null,els),0)+" m。地形底图为示意，线路位置以你填的经纬度为准；正式出图请以测绘成果为准。",warn:pts.length!==r.length}}}
+  return{t:"坐标点 "+pts.length+" 个（"+Object.keys(types).map(k=>k+" "+types[k]).join("、")+"），按经纬度折线估算线路长约 "+fmt(len)+" km，里程 "+fmt(Math.min.apply(null,mls),1)+"~"+fmt(Math.max.apply(null,mls),1)+" km，高程 "+fmt(Math.min.apply(null,els),0)+"~"+fmt(Math.max.apply(null,els),0)+" m。卫星底图上红线位置以你填的经纬度为准（WGS84）；正式出图请以测绘成果为准。",warn:pts.length!==r.length}}}
 ];
 const state={}; // id -> {rows, scalars, rot}
 MODS.forEach(m=>{state[m.id]={rows:m.ex.map(r=>r.slice()),rot:0.6}});
@@ -818,7 +828,162 @@ function frameIndices(ctx,w,h){
  for(let i=0,j=0;i<d.length;i+=4,j++)idx[j]=(d[i]&0xE0)|((d[i+1]>>3)&0x1C)|(d[i+2]>>6);
  return idx;
 }
+
+// ===== 9. 卫星地图编辑（Leaflet + Esri World Imagery）=====
+let geoMap=null,geoLayer=null,geoLocLayer=null,geoBase=null,geoCtx=null,geoFitPending=true;
+const GEO_COLORS={"站场":"#1450a0","阀室":"#7c3aed","穿越":"#0284c7","测试桩":"#f59e0b"};
+function geoColor(type){for(const k in GEO_COLORS)if(String(type).indexOf(k)>=0)return GEO_COLORS[k];return "#dc2626"}
+function destroyGeoMap(){if(geoMap){try{geoMap.remove()}catch(e){}geoMap=null;geoLayer=null;geoLocLayer=null;geoBase=null;geoCtx=null;}}
+function geoSync(rows,fit){
+ if(!geoCtx)return;
+ geoCtx.ta.value=geoCtx.mod.cols.join(",")+"\n"+rows.map(r=>r.join(",")).join("\n");
+ geoFitPending=!!fit;geoCtx.render();
+}
+function havKm(a,b){const rad=Math.PI/180,la1=a[1]*rad,la2=b[1]*rad;
+ const dla=(b[1]-a[1])*rad,dlo=(b[0]-a[0])*rad;
+ const h=Math.sin(dla/2)*Math.sin(dla/2)+Math.cos(la1)*Math.cos(la2)*Math.sin(dlo/2)*Math.sin(dlo/2);
+ return 6371*2*Math.asin(Math.sqrt(h));}
+window.geoPopSave=function(i){
+ const rows=geoCtx.st.rows.slice();
+ const nm=document.getElementById("geoPopName"),tp=document.getElementById("geoPopType");
+ if(rows[i]){if(nm)rows[i][0]=nm.value||rows[i][0];if(tp)rows[i][5]=tp.value;}
+ geoSync(rows,false);
+};
+window.geoPopDel=function(i){
+ const rows=geoCtx.st.rows.slice();rows.splice(i,1);
+ if(geoMap)geoMap.closePopup();
+ geoSync(rows,false);
+};
+function ensureGeoMap(rows){
+ const el=document.getElementById("geoMap");
+ if(!el||el.clientWidth===0)return;
+ if(typeof L==="undefined"){
+  el.innerHTML="<div style='padding:18px;line-height:1.8'>卫星地图库没加载上（可能无网络或被拦截）。可先在上方填/传坐标表，曲线图和3D图照常生成；联网后刷新本页再进地图编辑。</div>";
+  return;
+ }
+ const pts=geoPts(rows);
+ if(!geoMap){
+  geoMap=L.map(el,{zoomControl:true,attributionControl:true});
+  const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+   {maxZoom:19,crossOrigin:true,attribution:"卫星影像 © Esri, Maxar, Earthstar Geographics"});
+  const street=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+   {maxZoom:19,crossOrigin:true,attribution:"© OpenStreetMap contributors"});
+  geoBase={sat:sat,street:street};sat.addTo(geoMap);
+  geoLayer=L.layerGroup().addTo(geoMap);
+  geoMap.setView(pts.length?[pts[0].lat,pts[0].lon]:[31.65,105.48],pts.length?13:11);
+  geoMap.on("click",e=>{
+   const chk=document.getElementById("geoAddMode");
+   if(!chk||!chk.checked||!geoCtx)return;
+   const rows2=geoCtx.st.rows.slice();
+   const prev=geoPts(rows2);
+   let km=0,el2=0;
+   if(prev.length){const last=prev[prev.length-1];
+    km=Math.round((num(last.km)+havKm([last.lon,last.lat],[e.latlng.lng,e.latlng.lat]))*100)/100;el2=last.el;}
+   rows2.push(["点"+(rows2.length+1),Math.round(e.latlng.lng*1e6)/1e6,Math.round(e.latlng.lat*1e6)/1e6,km,el2,"测试桩"]);
+   geoSync(rows2,false);
+  });
+  setTimeout(()=>{if(geoMap)geoMap.invalidateSize()},60);
+ }
+ // redraw line + markers
+ geoLayer.clearLayers();
+ if(pts.length>1){
+  L.polyline(pts.map(p=>[p.lat,p.lon]),{color:"#ffffff",weight:8,opacity:.9}).addTo(geoLayer);
+  L.polyline(pts.map(p=>[p.lat,p.lon]),{color:"#dc2626",weight:4}).addTo(geoLayer);
+ }
+ const rowIndex={}; // map valid point order back to rows index
+ let vi=0;rows.forEach((r,i)=>{if(isFinite(num(r[1],NaN))&&isFinite(num(r[2],NaN)))rowIndex[vi++]=i;});
+ pts.forEach((p,i)=>{
+  const ri=rowIndex[i];
+  const icon=L.divIcon({className:"geo-pin",iconSize:[16,16],iconAnchor:[8,8],
+   html:"<div class='dot'><span class='mk' style='background:"+geoColor(p.type)+"'></span>"+esc(p.name)+"</div>"});
+  const mk=L.marker([p.lat,p.lon],{icon:icon,draggable:true}).addTo(geoLayer);
+  const types=["测试桩","阀室","穿越","站场","点"];
+  mk.bindPopup("<div class='geo-pop'><b>编辑点</b><br>点名 <input id='geoPopName' value='"+esc(p.name)+"' onchange='geoPopSave("+ri+")'><br>"+
+   "类型 <select id='geoPopType' onchange='geoPopSave("+ri+")'>"+
+   types.map(t=>"<option"+(p.type===t?" selected":"")+">"+t+"</option>").join("")+"</select><br>"+
+   "经度 "+fmt(p.lon,6)+"　纬度 "+fmt(p.lat,6)+"<br>里程 K"+fmt(p.km,2)+"　高程 "+fmt(p.el,0)+"m<br>"+
+   "<button class='btn ghost small' onclick='geoPopDel("+ri+")'>删除此点</button></div>");
+  mk.on("dragend",()=>{
+   const ll=mk.getLatLng(),rows2=geoCtx.st.rows.slice();
+   if(rows2[ri]){rows2[ri][1]=Math.round(ll.lng*1e6)/1e6;rows2[ri][2]=Math.round(ll.lat*1e6)/1e6;}
+   geoSync(rows2,false);
+  });
+ });
+ if(geoFitPending&&pts.length){
+  geoFitPending=false;
+  if(pts.length>1)geoMap.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lon])).pad(0.12));
+  else geoMap.setView([pts[0].lat,pts[0].lon],15);
+ }
+ setTimeout(()=>{if(geoMap)geoMap.invalidateSize()},30);
+}
+function geoLocate(msgEl){
+ if(!geoMap){if(msgEl)msgEl.textContent="地图还没加载好。";return}
+ if(!navigator.geolocation){if(msgEl)msgEl.textContent="此浏览器不支持定位。";return}
+ if(msgEl)msgEl.textContent="定位中…（请允许浏览器定位权限）";
+ navigator.geolocation.getCurrentPosition(pos=>{
+  const lat=pos.coords.latitude,lon=pos.coords.longitude,acc=pos.coords.accuracy||0;
+  if(geoLocLayer)geoLocLayer.remove();
+  geoLocLayer=L.layerGroup([
+   L.circle([lat,lon],{radius:acc,color:"#2563eb",weight:1,fillColor:"#2563eb",fillOpacity:.15}),
+   L.circleMarker([lat,lon],{radius:8,color:"#fff",weight:3,fillColor:"#2563eb",fillOpacity:1})
+    .bindPopup("当前位置<br>经度 "+fmt(lon,6)+"　纬度 "+fmt(lat,6)+"<br>精度约 ±"+fmt(acc,0)+"m")
+  ]).addTo(geoMap);
+  geoMap.flyTo([lat,lon],Math.max(geoMap.getZoom(),16));
+  if(msgEl)msgEl.textContent="已定位：经度 "+fmt(lon,6)+"，纬度 "+fmt(lat,6)+"（蓝点）。勾选“点击地图加点”后点蓝点附近即可把当前位置加进线路。";
+ },err=>{
+  if(msgEl)msgEl.textContent="定位失败："+(err&&err.message?err.message:"未授权")+"。请在浏览器里允许本网站定位后重试。";
+ },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+}
+// composite current map view (tiles + line + markers) onto a canvas; rejects if tiles taint it
+function geoComposite(rows,pulseK){
+ return new Promise((resolve,reject)=>{
+  if(!geoMap)return reject(new Error("no map"));
+  const el=geoMap.getContainer(),rect=el.getBoundingClientRect();
+  const scale=Math.min(2,window.devicePixelRatio||1);
+  const cv=document.createElement("canvas");
+  cv.width=Math.round(rect.width*scale);cv.height=Math.round(rect.height*scale);
+  const ctx=cv.getContext("2d");ctx.scale(scale,scale);
+  ctx.fillStyle="#dbe7f3";ctx.fillRect(0,0,rect.width,rect.height);
+  el.querySelectorAll(".leaflet-tile-loaded").forEach(img=>{
+   const r=img.getBoundingClientRect();
+   try{ctx.drawImage(img,r.left-rect.left,r.top-rect.top,r.width,r.height)}catch(e){}
+  });
+  const pts=geoPts(rows);
+  const P=p=>geoMap.latLngToContainerPoint([p.lat,p.lon]);
+  if(pts.length>1){
+   [["#fff",8],["#dc2626",4]].forEach(cfg=>{
+    ctx.strokeStyle=cfg[0];ctx.lineWidth=cfg[1];ctx.lineJoin="round";ctx.lineCap="round";ctx.beginPath();
+    pts.forEach((p,i)=>{const q=P(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)});ctx.stroke();});
+   if(pulseK!=null){
+    const seg=[];let total=0;
+    for(let i=1;i<pts.length;i++){const a=P(pts[i-1]),b=P(pts[i]);const d=Math.hypot(b.x-a.x,b.y-a.y);seg.push(d);total+=d}
+    let dist=pulseK*(total||1),px=P(pts[0]).x,py=P(pts[0]).y;
+    for(let i=0;i<seg.length;i++){const a=P(pts[i]),b=P(pts[i+1]);
+     if(dist<=seg[i]){const k=seg[i]?dist/seg[i]:0;px=a.x+(b.x-a.x)*k;py=a.y+(b.y-a.y)*k;break}
+     dist-=seg[i];px=b.x;py=b.y;}
+    ctx.fillStyle="#fff";ctx.strokeStyle="#dc2626";ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(px,py,8,0,7);ctx.fill();ctx.stroke();
+   }
+  }
+  pts.forEach(p=>{const q=P(p);
+   ctx.fillStyle=geoColor(p.type);ctx.strokeStyle="#fff";ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(q.x,q.y,7,0,7);ctx.fill();ctx.stroke();
+   ctx.font="bold 11px sans-serif";ctx.textAlign="left";
+   ctx.fillStyle="rgba(255,255,255,.85)";const tw=ctx.measureText(p.name).width;
+   ctx.fillRect(q.x+9,q.y-14,tw+6,16);
+   ctx.fillStyle="#1f2937";ctx.fillText(p.name,q.x+12,q.y-2);});
+  ctx.fillStyle="rgba(255,255,255,.92)";ctx.fillRect(0,0,rect.width,24);
+  ctx.fillStyle="#1450a0";ctx.font="bold 13px sans-serif";ctx.textAlign="left";
+  ctx.fillText("9. 地形管道图 · 卫星地图（红线=你的坐标连线）",10,16);
+  ctx.font="10px sans-serif";ctx.fillStyle="#475569";ctx.textAlign="right";
+  ctx.fillText("卫星影像 © Esri, Maxar, Earthstar Geographics",rect.width-8,rect.height-6);
+  try{ctx.getImageData(0,0,1,1);}catch(e){return reject(e)}
+  resolve(cv);
+ });
+}
+
 function renderList(){
+ destroyGeoMap();
  if(animId)cancelAnimationFrame(animId);stopCovers();
  $("#listView").style.display="block";$("#detailView").className="detail";$("#detailView").innerHTML="";
  const COVER_CARDS={
@@ -830,7 +995,7 @@ function renderList(){
   stress:{t:"6. 应力应变（沉降 / 悬空）",tags:["弯曲变形","应变集中"],p:"地基沉降或冲刷悬空使管道弯曲，颜色越红应变越大，弯曲段为重点监测部位（示意）。"},
   leak:{t:"7. 泄漏扩散与压力波",tags:["泄漏羽流","压力突降"],p:"泄漏点介质喷出扩散，同时压力波向上下游传播，负压波法据此定位泄漏（示意）。"},
   twin:{t:"8. 管道数字孪生",tags:["三维管段","数据挂载"],p:"把真实管道建成三维模型，检测、电位、压力等数据挂到对应管段上统一查看（示意）。"},
-  geo:{t:"9. 地形管道图",tags:["经纬度","地形底图"],p:"填入或上传经纬度坐标点，在地形示意底图上连成管道线路，带经纬度网格、测试桩、指北针和比例尺（示意）。"}};
+  geo:{t:"9. 地形管道图",tags:["卫星地图","经纬度定位"],p:"点进去是真实卫星地图：放大缩小、定位、点击加点连成管道线路，也可上传经纬度坐标表。"}};
  const g=$("#cards");g.innerHTML="";const covers=[];
  MODS.forEach(m=>{
   const c=COVER_CARDS[m.id];
@@ -872,13 +1037,23 @@ function openDetail(id){
  "<div class='row'><button class='btn' id='genBtn'>生成图形</button><span class='hint' id='msg'></span></div>"+
  "<div class='tblwrap' id='tbl'></div></div>"+
  "<div class='panel'><h2>图形与判定</h2>"+
- "<div class='tabs'><button class='tab on' data-v='sim'>仿真图</button><button class='tab' data-v='curve'>曲线图</button><button class='tab' data-v='d3'>3D图</button></div>"+
- "<div class='view on' id='v_sim'><canvas id='cvSim'></canvas></div>"+
+ "<div class='tabs'><button class='tab on' data-v='sim'>"+(id==="geo"?"卫星地图":"仿真图")+"</button><button class='tab' data-v='curve'>曲线图</button><button class='tab' data-v='d3'>3D图</button></div>"+
+ (id==="geo"?
+  "<div class='view on' id='v_sim'>"+
+  "<div class='geo-tools'><button class='btn small' id='geoLocBtn'>📍 定位当前位置</button>"+
+  "<button class='btn ghost small' id='geoFitBtn'>适应线路</button>"+
+  "<button class='btn ghost small' id='geoBaseBtn'>切换街道图</button>"+
+  "<label><input type='checkbox' id='geoAddMode' checked> 点击地图加点</label><span class='hint' id='geoMsg'></span></div>"+
+  "<div id='geoMap'></div>"+
+  "<div class='hint'>像地图App一样：双指/滚轮放大缩小，拖动平移。勾选加点后点地图任意处，自动把经纬度填进上方坐标表并连线；拖动标记改位置，点标记改点名/类型或删除。定位蓝点是你的当前位置。</div>"+
+  "<canvas id='cvSim' style='display:none'></canvas></div>"
+  :"<div class='view on' id='v_sim'><canvas id='cvSim'></canvas></div>")+
  "<div class='view' id='v_curve'><canvas id='cvCurve'></canvas></div>"+
  "<div class='view' id='v_d3'><canvas id='cv3d' style='cursor:grab;touch-action:none'></canvas><div class='hint'>在3D图上左右拖动可旋转管段。</div></div>"+
  "<div class='row' style='margin:8px 0 2px'><button class='btn ghost small' id='savePngBtn'>💾 保存图片</button><button class='btn ghost small' id='saveGifBtn'>🎞 保存动态图</button><span class='hint' id='saveMsg'></span></div>"+
  "<h3>判定</h3><div class='judge' id='judge'></div></div>";
  const ta=$("#dataText");
+ if(id==="geo"){geoCtx={ta:ta,mod:mod,st:st,render:function(){render()}};geoFitPending=true;}
  ta.value=mod.cols.join(",")+"\n"+st.rows.map(r=>r.join(",")).join("\n");
  function getF(){const f={};mod.fields.forEach(fd=>f[fd[0]]=num($("#f_"+fd[0]).value,fd[2]));return f}
  function render(){
@@ -889,15 +1064,16 @@ function openDetail(id){
   $("#tbl").innerHTML="<table><tr>"+mod.cols.map(c=>"<th>"+esc(c)+"</th>").join("")+"</tr>"+
    rows.slice(0,100).map(r=>"<tr>"+r.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</table>"+
    (rows.length>100?"<div class='hint'>只显示前100行，图形按全部 "+rows.length+" 条绘制。</div>":"");
-  drawSim($("#cvSim"),mod,rows,f);
+  if(mod.id==="geo"){if(animId)cancelAnimationFrame(animId);ensureGeoMap(rows);}
+  else drawSim($("#cvSim"),mod,rows,f);
   drawCurve($("#cvCurve"),mod,rows,f);
   draw3D($("#cv3d"),mod,rows,f,st.rot);
   const j=mod.judge(rows,f);
   const je=$("#judge");je.textContent=j.t;je.className="judge"+(j.warn?" warn":"");
  }
  $("#backBtn").onclick=renderList;
- $("#genBtn").onclick=render;
- $("#exBtn").onclick=()=>{ta.value=mod.cols.join(",")+"\n"+mod.ex.map(r=>r.join(",")).join("\n");render()};
+ $("#genBtn").onclick=()=>{geoFitPending=true;render()};
+ $("#exBtn").onclick=()=>{ta.value=mod.cols.join(",")+"\n"+mod.ex.map(r=>r.join(",")).join("\n");geoFitPending=true;render()};
  $("#tplBtn").onclick=()=>{
   const csv="\ufeff"+mod.cols.join(",")+"\n"+mod.ex.map(r=>r.join(",")).join("\n");
   const a=document.createElement("a");
@@ -916,12 +1092,24 @@ function openDetail(id){
     const aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
     const rows=rowsFromAOA(aoa,mod);
     if(!rows.length){$("#msg").textContent="表格里没读到数据行，请按模板列顺序整理。";return}
-    ta.value=mod.cols.join(",")+"\n"+rows.map(r=>r.join(",")).join("\n");render();
+    ta.value=mod.cols.join(",")+"\n"+rows.map(r=>r.join(",")).join("\n");geoFitPending=true;render();
    }).catch(()=>{$("#msg").textContent="Excel读取失败，请另存为CSV再试。";});
   }else{
-   file.text().then(txt=>{ta.value=txt;render()});
+   file.text().then(txt=>{ta.value=txt;geoFitPending=true;render()});
   }
  };
+ if(id==="geo"){
+  $("#geoLocBtn").onclick=()=>geoLocate($("#geoMsg"));
+  $("#geoFitBtn").onclick=()=>{geoFitPending=true;ensureGeoMap(st.rows);};
+  let geoStreet=false;
+  $("#geoBaseBtn").onclick=e=>{
+   if(!geoMap||!geoBase)return;
+   geoStreet=!geoStreet;
+   if(geoStreet){geoMap.removeLayer(geoBase.sat);geoBase.street.addTo(geoMap);e.target.textContent="切换卫星图";}
+   else{geoMap.removeLayer(geoBase.street);geoBase.sat.addTo(geoMap);e.target.textContent="切换街道图";}
+   if(geoLayer)geoLayer.bringToFront&&geoLayer.bringToFront();
+  };
+ }
  let curView="sim";
  dv.querySelectorAll(".tab").forEach(tb=>tb.onclick=()=>{
   curView=tb.dataset.v;
@@ -935,13 +1123,52 @@ function openDetail(id){
  function curCanvas(){return curView==="sim"?$("#cvSim"):curView==="curve"?$("#cvCurve"):$("#cv3d")}
  function saveName(ext){return mod.name.replace(/^\d+\.\s*/,"").replace(/\//g,"-")+"-"+VIEW_CN[curView]+"-"+fileStamp()+"."+ext}
  $("#savePngBtn").onclick=()=>{
+  if(mod.id==="geo"&&curView==="sim"){
+   geoComposite(st.rows,null).then(cv=>{
+    cv.toBlob(b=>{if(!b)throw new Error("blob");
+     downloadBlob(b,saveName("png"));
+     $("#saveMsg").textContent="图片已保存（卫星地图+线路 PNG，"+Math.round(b.size/1024)+"KB）。";},"image/png");
+   }).catch(()=>{
+    // tiles cross-origin fallback: schematic line map
+    drawGeoSim($("#cvSim"),mod,st.rows,getF());
+    setTimeout(()=>{if(animId)cancelAnimationFrame(animId);
+     $("#cvSim").toBlob(b=>{if(b)downloadBlob(b,saveName("png"));
+      $("#saveMsg").textContent="卫星底图跨域存不了，已保存线路示意图 PNG（红线和标记都在）。";},"image/png");},350);
+   });
+   return;
+  }
   const cv=curCanvas();
   cv.toBlob(b=>{if(!b){$("#saveMsg").textContent="保存失败，请重试。";return}
    downloadBlob(b,saveName("png"));
    $("#saveMsg").textContent="图片已保存（PNG，"+Math.round(b.size/1024)+"KB）。";},"image/png");
  };
  $("#saveGifBtn").onclick=()=>{
-  const btn=$("#saveGifBtn"),cv=curCanvas();
+  const btn=$("#saveGifBtn");
+  if(mod.id==="geo"&&curView==="sim"){
+   btn.disabled=true;btn.textContent="🎞 录制中…";
+   const N=24,frames=[];let n=0,W=480,H=300;
+   const step=()=>{
+    geoComposite(st.rows,n/(N-1)).then(cv=>{
+     if(n===0){H=Math.max(60,Math.round(W*cv.height/cv.width));}
+     const off=document.createElement("canvas");off.width=W;off.height=H;
+     const octx=off.getContext("2d",{willReadFrequently:true});
+     octx.drawImage(cv,0,0,W,H);
+     frames.push(frameIndices(octx,W,H));n++;
+     $("#saveMsg").textContent="录制动态图 "+n+"/"+N+" 帧…";
+     if(n<N)setTimeout(step,60);
+     else setTimeout(()=>{
+      try{const blob=gifEncode(frames,W,H,10);downloadBlob(blob,saveName("gif"));
+       $("#saveMsg").textContent="动态图已保存（卫星地图+线路脉冲 GIF，约2.4秒循环，"+Math.round(blob.size/1024)+"KB）。";}
+      catch(e){$("#saveMsg").textContent="动态图生成失败，请重试。";}
+      btn.disabled=false;btn.textContent="🎞 保存动态图";},30);
+    }).catch(()=>{
+     btn.disabled=false;btn.textContent="🎞 保存动态图";
+     $("#saveMsg").textContent="卫星底图跨域，动态图存不了底图；请切到曲线图/3D图保存，或用保存图片存线路示意图。";
+    });
+   };
+   step();return;
+  }
+  const cv=curCanvas();
   btn.disabled=true;btn.textContent="🎞 录制中…";
   const W=480,H=Math.max(60,Math.round(W*cv.height/cv.width));
   const off=document.createElement("canvas");off.width=W;off.height=H;

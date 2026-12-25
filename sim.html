@@ -16,7 +16,7 @@ header{background:#1450a0;color:#fff;padding:16px}h1{margin:0;font-size:20px}.su
 canvas{width:100%;height:auto;display:block;background:#eef4fb;border-radius:8px;touch-action:manipulation}
 .tag{display:inline-block;background:#e8f1fc;color:#1450a0;font-size:12px;padding:2px 8px;border-radius:10px;margin-right:4px}
 .btn{display:inline-block;border:1px solid #17579e;background:#17579e;color:#fff;padding:6px 14px;border-radius:6px;font-size:14px;cursor:pointer;text-decoration:none}
-.btn.ghost{background:#fff;color:#17579e}.btn.gray{border-color:#9ca3af;background:#fff;color:#374151}
+.btn.ghost{background:#fff;color:#17579e}.btn.small{padding:4px 10px;font-size:13px}.btn:disabled{opacity:.55;cursor:default}.btn.gray{border-color:#9ca3af;background:#fff;color:#374151}
 .detail{display:none}.detail.open{display:block}
 .panel{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:12px}
 .panel h2{font-size:17px;margin:0 0 6px}.panel h3{font-size:15px;margin:14px 0 8px}
@@ -402,6 +402,62 @@ function thumb(cv,mod){
  const rows=state[mod.id].rows,f={};mod.fields.forEach(fd=>f[fd[0]]=fd[2]);
  draw3D(cv,mod,rows,f,0.6);
 }
+
+function downloadBlob(blob,name){
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+function fileStamp(){const d=new Date(),p=n=>String(n).padStart(2,"0");
+ return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes());}
+// GIF89a encoder: uniform 3-3-2 palette, LZW. frames = array of Uint8Array palette indices.
+function gifEncode(frames,w,h,delayCs){
+ const bytes=[];
+ const push16=v=>{bytes.push(v&255,(v>>8)&255)};
+ "GIF89a".split("").forEach(c=>bytes.push(c.charCodeAt(0)));
+ push16(w);push16(h);bytes.push(0xF7,0,0);
+ for(let i=0;i<256;i++){const r=(i>>5)&7,g=(i>>2)&7,b=i&3;
+  bytes.push(Math.round(r*255/7),Math.round(g*255/7),Math.round(b*255/3));}
+ // NETSCAPE2.0 loop forever
+ bytes.push(0x21,0xFF,11); "NETSCAPE2.0".split("").forEach(c=>bytes.push(c.charCodeAt(0)));
+ bytes.push(3,1,0,0,0);
+ frames.forEach(idx=>{
+  bytes.push(0x21,0xF9,4,0);push16(delayCs);bytes.push(0,0);
+  bytes.push(0x2C);push16(0);push16(0);push16(w);push16(h);bytes.push(0);
+  bytes.push(8); // LZW min code size
+  // LZW compress
+  let codeSize=9,nextCode=258;
+  let dict=new Map();
+  const out=[];let bitBuf=0,bitCnt=0;
+  const emit=code=>{bitBuf|=code<<bitCnt;bitCnt+=codeSize;
+   while(bitCnt>=8){out.push(bitBuf&255);bitBuf>>=8;bitCnt-=8}};
+  emit(256); // clear
+  let prefix=idx[0];
+  for(let i=1;i<idx.length;i++){
+   const k=idx[i],key=(prefix<<8)|k;
+   if(dict.has(key)){prefix=dict.get(key)}
+   else{
+    emit(prefix);
+    if(nextCode<4096){dict.set(key,nextCode++);
+     if(nextCode-1>=(1<<codeSize)&&codeSize<12)codeSize++;}
+    else{emit(256);dict=new Map();nextCode=258;codeSize=9;}
+    prefix=k;
+   }
+  }
+  emit(prefix);emit(257); // EOI
+  if(bitCnt>0)out.push(bitBuf&255);
+  for(let i=0;i<out.length;i+=255){const n=Math.min(255,out.length-i);bytes.push(n);
+   for(let j=0;j<n;j++)bytes.push(out[i+j]);}
+  bytes.push(0);
+ });
+ bytes.push(0x3B);
+ return new Blob([new Uint8Array(bytes)],{type:"image/gif"});
+}
+function frameIndices(ctx,w,h){
+ const d=ctx.getImageData(0,0,w,h).data,idx=new Uint8Array(w*h);
+ for(let i=0,j=0;i<d.length;i+=4,j++)idx[j]=(d[i]&0xE0)|((d[i+1]>>3)&0x1C)|(d[i+2]>>6);
+ return idx;
+}
 function renderList(){
  if(animId)cancelAnimationFrame(animId);stopCovers();
  $("#listView").style.display="block";$("#detailView").className="detail";$("#detailView").innerHTML="";
@@ -459,6 +515,7 @@ function openDetail(id){
  "<div class='view on' id='v_sim'><canvas id='cvSim'></canvas></div>"+
  "<div class='view' id='v_curve'><canvas id='cvCurve'></canvas></div>"+
  "<div class='view' id='v_d3'><canvas id='cv3d' style='cursor:grab;touch-action:none'></canvas><div class='hint'>在3D图上左右拖动可旋转管段。</div></div>"+
+ "<div class='row' style='margin:8px 0 2px'><button class='btn ghost small' id='savePngBtn'>💾 保存图片</button><button class='btn ghost small' id='saveGifBtn'>🎞 保存动态图</button><span class='hint' id='saveMsg'></span></div>"+
  "<h3>判定</h3><div class='judge' id='judge'></div></div>";
  const ta=$("#dataText");
  ta.value=mod.cols.join(",")+"\n"+st.rows.map(r=>r.join(",")).join("\n");
@@ -504,12 +561,50 @@ function openDetail(id){
    file.text().then(txt=>{ta.value=txt;render()});
   }
  };
+ let curView="sim";
  dv.querySelectorAll(".tab").forEach(tb=>tb.onclick=()=>{
+  curView=tb.dataset.v;
   dv.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));tb.classList.add("on");
   dv.querySelectorAll(".view").forEach(x=>x.classList.remove("on"));
   $("#v_"+tb.dataset.v).classList.add("on");
   render();
  });
+
+ const VIEW_CN={sim:"仿真图",curve:"曲线图",d3:"3D图"};
+ function curCanvas(){return curView==="sim"?$("#cvSim"):curView==="curve"?$("#cvCurve"):$("#cv3d")}
+ function saveName(ext){return mod.name.replace(/^\d+\.\s*/,"").replace(/\//g,"-")+"-"+VIEW_CN[curView]+"-"+fileStamp()+"."+ext}
+ $("#savePngBtn").onclick=()=>{
+  const cv=curCanvas();
+  cv.toBlob(b=>{if(!b){$("#saveMsg").textContent="保存失败，请重试。";return}
+   downloadBlob(b,saveName("png"));
+   $("#saveMsg").textContent="图片已保存（PNG，"+Math.round(b.size/1024)+"KB）。";},"image/png");
+ };
+ $("#saveGifBtn").onclick=()=>{
+  const btn=$("#saveGifBtn"),cv=curCanvas();
+  btn.disabled=true;btn.textContent="🎞 录制中…";
+  const W=480,H=Math.max(60,Math.round(W*cv.height/cv.width));
+  const off=document.createElement("canvas");off.width=W;off.height=H;
+  const octx=off.getContext("2d",{willReadFrequently:true});
+  const frames=[],N=24;let n=0;
+  const timer=setInterval(()=>{
+   if(curView==="d3"&&n>0){st.rot+=0.16;draw3D(cv,mod,st.rows,getF(),st.rot);}
+   octx.drawImage(cv,0,0,W,H);
+   if(curView==="curve"){const x=W*n/(N-1);
+    octx.fillStyle="rgba(23,87,158,.14)";octx.fillRect(0,0,x,H);
+    octx.fillStyle="#17579e";octx.fillRect(x-1,0,2,H);}
+   frames.push(frameIndices(octx,W,H));n++;
+   $("#saveMsg").textContent="录制动态图 "+n+"/"+N+" 帧…";
+   if(n>=N){clearInterval(timer);
+    setTimeout(()=>{
+     try{const blob=gifEncode(frames,W,H,10);
+      downloadBlob(blob,saveName("gif"));
+      $("#saveMsg").textContent="动态图已保存（GIF，约2.4秒循环，"+Math.round(blob.size/1024)+"KB）。";
+     }catch(e){$("#saveMsg").textContent="动态图生成失败，请重试。";}
+     btn.disabled=false;btn.textContent="🎞 保存动态图";
+    },30);
+   }
+  },100);
+ };
  const cv3=$("#cv3d");let drag=null;
  cv3.addEventListener("pointerdown",e=>{drag=e.clientX;cv3.setPointerCapture(e.pointerId)});
  cv3.addEventListener("pointermove",e=>{if(drag==null)return;st.rot+=(e.clientX-drag)*0.01;drag=e.clientX;

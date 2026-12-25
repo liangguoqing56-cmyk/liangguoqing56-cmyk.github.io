@@ -10,7 +10,7 @@ header{background:#1450a0;color:#fff;padding:16px}h1{margin:0;font-size:20px}.su
 .bar label{font-size:14px}
 .wrap{max-width:1080px;margin:0 auto;padding:12px}
 .note{margin:10px;background:#fff7e6;border:1px solid #f0c36d;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.7}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;padding:10px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:10px}
 .card{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.06);cursor:pointer}
 .card h2{font-size:17px;margin:2px 0 6px}.card p{font-size:14px;line-height:1.7;color:#444;margin:6px 0}
 canvas{width:100%;height:auto;display:block;background:#eef4fb;border-radius:8px;touch-action:manipulation}
@@ -37,7 +37,8 @@ th{background:#eef4fb;text-align:center}.tblwrap{overflow:auto;max-height:260px}
 .tab.on{background:#17579e;color:#fff;border-color:#17579e}
 .view{display:none}.view.on{display:block}
 footer{color:#888;font-size:12px;padding:16px;text-align:center;line-height:1.7}
-@media(max-width:480px){.grid{grid-template-columns:1fr;padding:8px}}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.grid{grid-template-columns:1fr;padding:8px}}
 </style></head><body>
 <header><h1>🔬 管道检测仿真图</h1><div class="sub">内检测 · 腐蚀 · 阴极保护 · 杂散电流 · 防腐层 · 应力应变 · 泄漏 · 数字孪生</div></header>
 <div id="listView">

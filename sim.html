@@ -40,7 +40,7 @@ footer{color:#888;font-size:12px;padding:16px;text-align:center;line-height:1.7}
 @media(max-width:1100px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.grid{grid-template-columns:1fr;padding:8px}}
 </style></head><body>
-<header><h1>🔬 管道检测仿真图</h1><div class="sub">内检测 · 腐蚀 · 阴极保护 · 杂散电流 · 防腐层 · 应力应变 · 泄漏 · 数字孪生</div></header>
+<header><h1>🔬 管道检测仿真图</h1><div class="sub">内检测 · 腐蚀 · 阴极保护 · 杂散电流 · 防腐层 · 应力应变 · 泄漏 · 数字孪生 · 地形管道图</div></header>
 <div id="listView">
 <div class="bar"><a href="index.html">← 返回标准查询</a><a href="calc.html" style="background:#ff8c00">🧮 腐蚀防护计算</a>
 <button id="playBtn">⏸ 暂停动画</button><label>速度 <input id="speed" type="range" min="0.3" max="2.5" step="0.1" value="1"></label></div>
@@ -104,7 +104,22 @@ const MODS=[
  cols:["管段","里程km","压力MPa","电位mV","最小壁厚mm"],x:1,ys:[2,4],yname:"压力 MPa / 壁厚 mm",thr:[],
  ex:[["A段",0,6.3,-940,10.8],["B段",1.2,6.25,-905,10.4],["C段",2.4,6.2,-690,9.3],["D段",3.6,6.15,-920,10.1],["E段",4.8,6.1,-870,9.8],["F段",6.0,6.05,-815,8.6]],
  judge(r,f){const bad=r.filter(a=>num(a[3])>f.crit||num(a[4])<f.tallow);
-  return{t:"共 "+r.length+" 个管段，关注段 "+bad.length+" 个"+(bad.length?"："+bad.map(a=>a[0]+"（电位"+a[3]+"mV，壁厚"+a[4]+"mm）").join("；")+"。":"，各段电位和壁厚均在限值内。"),warn:bad.length>0}}}
+  return{t:"共 "+r.length+" 个管段，关注段 "+bad.length+" 个"+(bad.length?"："+bad.map(a=>a[0]+"（电位"+a[3]+"mV，壁厚"+a[4]+"mm）").join("；")+"。":"，各段电位和壁厚均在限值内。"),warn:bad.length>0}}},
+{id:"geo",icon:"🗺️",name:"9. 地形管道图",desc:"经纬度坐标点导入，在地形示意底图上按顺序连成管道线路，带经纬度网格、指北针、比例尺和图例；曲线图为里程-高程剖面，3D图为地形与线路立体图。地形为示意底图，不是实测地形。",
+ fields:[],
+ cols:["点名","经度","纬度","里程km","高程m","类型"],x:3,ys:[4],yname:"高程 m",thr:[],
+ ex:[["起点站",105.4200,31.6200,0,420,"站场"],["1#测试桩",105.4385,31.6280,1.9,455,"测试桩"],["河流穿越",105.4550,31.6345,3.6,398,"穿越"],["2#测试桩",105.4720,31.6450,5.5,470,"测试桩"],["阀室",105.4900,31.6520,7.4,512,"阀室"],["3#测试桩",105.5080,31.6630,9.4,486,"测试桩"],["公路穿越",105.5240,31.6710,11.1,445,"穿越"],["终点站",105.5420,31.6800,13.0,430,"站场"]],
+ judge(r){
+  const pts=r.filter(a=>isFinite(num(a[1],NaN))&&isFinite(num(a[2],NaN))&&Math.abs(num(a[1]))<=180&&Math.abs(num(a[2]))<=90);
+  if(pts.length<2)return{t:"有效经纬度点不足2个，请检查经度、纬度列（经度在前、纬度在后，十进制度）。",warn:true};
+  let len=0;const rad=Math.PI/180;
+  for(let i=1;i<pts.length;i++){const la1=num(pts[i-1][2])*rad,la2=num(pts[i][2])*rad;
+   const dla=(num(pts[i][2])-num(pts[i-1][2]))*rad,dlo=(num(pts[i][1])-num(pts[i-1][1]))*rad;
+   const a=Math.sin(dla/2)*Math.sin(dla/2)+Math.cos(la1)*Math.cos(la2)*Math.sin(dlo/2)*Math.sin(dlo/2);
+   len+=6371*2*Math.asin(Math.sqrt(a));}
+  const types={};pts.forEach(a=>{const t=String(a[5]||"点");types[t]=(types[t]||0)+1});
+  const els=pts.map(a=>num(a[4]));const mls=pts.map(a=>num(a[3]));
+  return{t:"坐标点 "+pts.length+" 个（"+Object.keys(types).map(k=>k+" "+types[k]).join("、")+"），按经纬度折线估算线路长约 "+fmt(len)+" km，里程 "+fmt(Math.min.apply(null,mls),1)+"~"+fmt(Math.max.apply(null,mls),1)+" km，高程 "+fmt(Math.min.apply(null,els),0)+"~"+fmt(Math.max.apply(null,els),0)+" m。地形底图为示意，线路位置以你填的经纬度为准；正式出图请以测绘成果为准。",warn:pts.length!==r.length}}}
 ];
 const state={}; // id -> {rows, scalars, rot}
 MODS.forEach(m=>{state[m.id]={rows:m.ex.map(r=>r.slice()),rot:0.6}});
@@ -127,7 +142,7 @@ function rowsFromAOA(aoa,mod){
  const rows=[];
  for(let i=start;i<aoa.length;i++){
   const r=aoa[i];if(!r||r.every(v=>v==null||String(v).trim()===""))continue;
-  const row=mod.cols.map((c,j)=>{let v=r[j];if(v==null)v="";return isNaN(parseFloat(v))||String(v).trim()===""?String(v).trim():parseFloat(v)});
+  const row=mod.cols.map((c,j)=>{let v=r[j];if(v==null)v="";const t=String(v).trim();return /^-?\d+(\.\d+)?$/.test(t)?parseFloat(t):t});
   rows.push(row);
  }
  return rows;
@@ -200,6 +215,7 @@ function markerColor(v,mod,f){
 }
 let animId=null;
 function drawSim(cv,mod,rows,f){
+ if(mod.id==="geo")return drawGeoSim(cv,mod,rows,f);
  const{ctx,w,h}=setupCanvas(cv,280);
  let t0=performance.now();
  if(animId)cancelAnimationFrame(animId);
@@ -244,7 +260,176 @@ function drawSim(cv,mod,rows,f){
  }
  animId=requestAnimationFrame(frame);
 }
+
+function geoPts(rows){
+ return rows.map(r=>({name:String(r[0]||""),lon:num(r[1],NaN),lat:num(r[2],NaN),km:num(r[3]),el:num(r[4]),type:String(r[5]||"点")}))
+  .filter(p=>isFinite(p.lon)&&isFinite(p.lat));
+}
+function terrainH(u,v){ // deterministic pseudo terrain 0..1, schematic only
+ return 0.5+0.28*Math.sin(u*5.1+v*2.3)+0.22*Math.sin(v*6.7-u*3.1)+0.18*Math.exp(-((u-0.22)*(u-0.22)+(v-0.78)*(v-0.78))*9)+0.2*Math.exp(-((u-0.82)*(u-0.82)+(v-0.25)*(v-0.25))*8);
+}
+function drawGeoBase(ctx,L,T,pw,ph){
+ const cell=10;
+ for(let y=0;y<ph;y+=cell)for(let x=0;x<pw;x+=cell){
+  const h=terrainH(x/pw,1-y/ph);
+  const c=h<0.42?[168,199,145]:h<0.58?[199,214,150]:h<0.72?[222,205,150]:h<0.86?[205,175,130]:[178,148,118];
+  ctx.fillStyle="rgb("+c.join(",")+")";ctx.fillRect(L+x,T+y,cell+1,cell+1);
+ }
+ // contour rings around two hills
+ ctx.strokeStyle="rgba(120,92,55,.55)";ctx.lineWidth=1;
+ [[0.22,0.22],[0.82,0.75],[0.55,0.12]].forEach(hill=>{
+  for(let i=1;i<=5;i++){ctx.beginPath();
+   ctx.ellipse(L+hill[0]*pw,T+hill[1]*ph,i*pw*0.045,i*ph*0.075,0.4,0,7);ctx.stroke();}
+ });
+ // river
+ ctx.strokeStyle="rgba(70,140,205,.9)";ctx.lineWidth=Math.max(5,pw*0.012);ctx.lineCap="round";ctx.beginPath();
+ for(let i=0;i<=40;i++){const u=i/40,x=L+u*pw,y=T+ph*(0.68-0.38*u+0.07*Math.sin(u*9));i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+ ctx.stroke();
+ ctx.fillStyle="#2b6cb0";ctx.font="11px sans-serif";ctx.textAlign="left";ctx.fillText("河流",L+pw*0.06,T+ph*0.62);
+ // road
+ ctx.strokeStyle="rgba(120,120,120,.9)";ctx.lineWidth=3;ctx.beginPath();
+ for(let i=0;i<=40;i++){const u=i/40,x=L+u*pw,y=T+ph*(0.18+0.62*u+0.05*Math.sin(u*7+2));i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+ ctx.stroke();ctx.strokeStyle="#fff";ctx.lineWidth=1;ctx.setLineDash([7,6]);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle="#555";ctx.fillText("道路",L+pw*0.86,T+ph*0.72);
+ // village clusters
+ ctx.fillStyle="rgba(150,90,70,.85)";
+ [[0.3,0.42],[0.66,0.55],[0.45,0.82]].forEach(v=>{
+  for(let i=0;i<7;i++)ctx.fillRect(L+v[0]*pw+(i%3)*9-9,T+v[1]*ph+Math.floor(i/3)*8-6,7,5);
+ });
+ ctx.fillStyle="#7a4a35";ctx.fillText("村庄",L+pw*0.3-8,T+ph*0.42-14);
+}
+function geoMarker(ctx,x,y,type){
+ ctx.strokeStyle="#fff";ctx.lineWidth=1.6;
+ if(type.indexOf("站")>=0){ctx.fillStyle="#1450a0";ctx.fillRect(x-6,y-6,12,12);ctx.strokeRect(x-6,y-6,12,12)}
+ else if(type.indexOf("阀")>=0){ctx.fillStyle="#7c3aed";ctx.beginPath();ctx.moveTo(x,y-8);ctx.lineTo(x+7,y);ctx.lineTo(x,y+8);ctx.lineTo(x-7,y);ctx.closePath();ctx.fill();ctx.stroke()}
+ else if(type.indexOf("穿越")>=0){ctx.fillStyle="#0284c7";ctx.beginPath();ctx.moveTo(x,y-8);ctx.lineTo(x+7,y+6);ctx.lineTo(x-7,y+6);ctx.closePath();ctx.fill();ctx.stroke()}
+ else{ctx.fillStyle="#f59e0b";ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();ctx.stroke()}
+}
+function drawGeoSim(cv,mod,rows,f){
+ const{ctx,w,h}=setupCanvas(cv,340);
+ let t0=performance.now();
+ if(animId)cancelAnimationFrame(animId);
+ const pts=geoPts(rows);
+ function frame(now){
+  const t=(now-t0)/1000;
+  ctx.fillStyle="#f4f7ee";ctx.fillRect(0,0,w,h);
+  const L=56,R=16,T=30,B=40,pw=w-L-R,ph=h-T-B;
+  drawGeoBase(ctx,L,T,pw,ph);
+  if(pts.length){
+   let loMin=Math.min.apply(null,pts.map(p=>p.lon)),loMax=Math.max.apply(null,pts.map(p=>p.lon));
+   let laMin=Math.min.apply(null,pts.map(p=>p.lat)),laMax=Math.max.apply(null,pts.map(p=>p.lat));
+   const dLo=Math.max(0.002,loMax-loMin),dLa=Math.max(0.002,laMax-laMin);
+   loMin-=dLo*0.14;loMax+=dLo*0.14;laMin-=dLa*0.16;laMax+=dLa*0.16;
+   const meanLat=(laMin+laMax)/2,cosLat=Math.max(0.2,Math.cos(meanLat*Math.PI/180));
+   // keep ground aspect: shrink the larger projected span
+   const spanX=(loMax-loMin)*cosLat,spanY=(laMax-laMin);
+   const scale=Math.min(pw/spanX,ph/spanY);
+   const ox=L+(pw-spanX*scale)/2,oy=T+(ph-spanY*scale)/2;
+   const X=lon=>ox+(lon-loMin)*cosLat*scale,Y=lat=>oy+(laMax-lat)*scale;
+   // graticule
+   ctx.strokeStyle="rgba(90,110,140,.4)";ctx.lineWidth=1;ctx.fillStyle="#475569";ctx.font="10px sans-serif";
+   for(let i=0;i<=4;i++){const lon=loMin+(loMax-loMin)*i/4,x=X(lon);
+    ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();
+    ctx.textAlign="center";ctx.fillText(lon.toFixed(4)+"°E",x,T+ph+15);}
+   for(let i=0;i<=4;i++){const lat=laMin+(laMax-laMin)*i/4,y=Y(lat);
+    ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke();
+    ctx.textAlign="right";ctx.fillText(lat.toFixed(4)+"°N",L-4,y+3);}
+   ctx.strokeStyle="#8a9a7a";ctx.strokeRect(L,T,pw,ph);
+   // pipeline casing + red line
+   const line=wdth=>{ctx.lineWidth=wdth;ctx.lineJoin="round";ctx.lineCap="round";ctx.beginPath();
+    pts.forEach((p,i)=>i?ctx.lineTo(X(p.lon),Y(p.lat)):ctx.moveTo(X(p.lon),Y(p.lat)));ctx.stroke();};
+   ctx.strokeStyle="#fff";line(7);ctx.strokeStyle="#dc2626";line(3.5);
+   // travelling pulse
+   if(pts.length>1){
+    const seg=[];let total=0;
+    for(let i=1;i<pts.length;i++){const d=Math.hypot(X(pts[i].lon)-X(pts[i-1].lon),Y(pts[i].lat)-Y(pts[i-1].lat));seg.push(d);total+=d}
+    let dist=(t*70)%(total||1),px=X(pts[0].lon),py=Y(pts[0].lat);
+    for(let i=0;i<seg.length;i++){if(dist<=seg[i]){const k=seg[i]?dist/seg[i]:0;
+      px=X(pts[i].lon)+(X(pts[i+1].lon)-X(pts[i].lon))*k;py=Y(pts[i].lat)+(Y(pts[i+1].lat)-Y(pts[i].lat))*k;break}
+     dist-=seg[i];px=X(pts[i+1].lon);py=Y(pts[i+1].lat);}
+    ctx.fillStyle="#fff";ctx.strokeStyle="#dc2626";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(px,py,6+Math.sin(t*6)*1.5,0,7);ctx.fill();ctx.stroke();
+   }
+   pts.forEach((p,i)=>{
+    geoMarker(ctx,X(p.lon),Y(p.lat),p.type);
+    ctx.fillStyle="#1f2937";ctx.font="11px sans-serif";ctx.textAlign="left";
+    ctx.fillText(p.name+(isFinite(p.km)?" K"+fmt(p.km,1):""),X(p.lon)+9,Y(p.lat)-7);
+   });
+   // scale bar: meters per pixel
+   const mPerPx=111320/(scale); // scale is px per degree lat; 1 deg lat ~111320 m
+   const targets=[100,200,500,1000,2000,5000,10000];
+   let nice=targets[0];targets.forEach(v=>{if(v/mPerPx<=110)nice=v});
+   const sw=nice/mPerPx,sx=L+pw-sw-8,sy=T+ph-14;
+   ctx.fillStyle="#fff";ctx.fillRect(sx-4,sy-13,sw+8,20);
+   ctx.fillStyle="#222";ctx.fillRect(sx,sy,sw/2,4);ctx.strokeStyle="#222";ctx.strokeRect(sx,sy,sw,4);
+   ctx.font="10px sans-serif";ctx.textAlign="center";
+   ctx.fillText(nice>=1000?(nice/1000)+" km":nice+" m",sx+sw/2,sy-3);
+  }
+  // north arrow
+  const nx=w-30,ny=52;
+  ctx.fillStyle="#1450a0";ctx.beginPath();ctx.moveTo(nx,ny-20);ctx.lineTo(nx+7,ny+8);ctx.lineTo(nx,ny+2);ctx.lineTo(nx-7,ny+8);ctx.closePath();ctx.fill();
+  ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.fillText("N",nx,ny-26);
+  // legend
+  const lx=64,ly=h-78;
+  ctx.fillStyle="rgba(255,255,255,.92)";ctx.strokeStyle="#b6c2b0";ctx.fillRect(lx,ly,196,34);ctx.strokeRect(lx,ly,196,34);
+  ctx.strokeStyle="#dc2626";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(lx+8,ly+12);ctx.lineTo(lx+34,ly+12);ctx.stroke();
+  ctx.fillStyle="#222";ctx.font="11px sans-serif";ctx.textAlign="left";ctx.fillText("管道",lx+40,ly+16);
+  geoMarker(ctx,lx+92,ly+12,"测试桩");ctx.fillStyle="#222";ctx.fillText("测试桩",lx+102,ly+16);
+  geoMarker(ctx,lx+150,ly+12,"阀室");ctx.fillStyle="#222";ctx.fillText("阀室",lx+160,ly+16);
+  geoMarker(ctx,lx+14,ly+27,"穿越");ctx.fillStyle="#222";ctx.fillText("穿越",lx+26,ly+31);
+  geoMarker(ctx,lx+72,ly+27,"站场");ctx.fillStyle="#222";ctx.fillText("站场",lx+84,ly+31);
+  ctx.strokeStyle="#468ccd";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(lx+122,ly+27);ctx.lineTo(lx+146,ly+27);ctx.stroke();
+  ctx.fillStyle="#222";ctx.fillText("河流",lx+150,ly+31);
+  ctx.fillStyle="#334155";ctx.font="12px sans-serif";ctx.textAlign="left";
+  ctx.fillText("9. 地形管道图 · 示意底图（红线=你的坐标连线）",10,18);
+  animId=requestAnimationFrame(frame);
+ }
+ animId=requestAnimationFrame(frame);
+}
+function drawGeo3D(cv,mod,rows,f,rot){
+ const{ctx,w,h}=setupCanvas(cv,300);
+ ctx.fillStyle="#10263f";ctx.fillRect(0,0,w,h);
+ const pts=geoPts(rows);if(!pts.length)return;
+ const meanLat=pts.reduce((a,p)=>a+p.lat,0)/pts.length;
+ const cosLat=Math.max(0.2,Math.cos(meanLat*Math.PI/180));
+ const lo0=Math.min.apply(null,pts.map(p=>p.lon)),la0=Math.min.apply(null,pts.map(p=>p.lat));
+ const xy=pts.map(p=>({x:(p.lon-lo0)*111.32*cosLat,y:(p.lat-la0)*110.57,el:p.el,name:p.name,type:p.type}));
+ const maxX=Math.max.apply(null,xy.map(p=>p.x).concat([0.1])),maxY=Math.max.apply(null,xy.map(p=>p.y).concat([0.1]));
+ const elMin=Math.min.apply(null,xy.map(p=>p.el)),elMax=Math.max.apply(null,xy.map(p=>p.el));
+ const S=Math.min(w,h)*0.62/Math.max(maxX,maxY);
+ const cx=w/2,cy=h*0.58,ca=Math.cos(rot),sa=Math.sin(rot);
+ function proj(x,y,z){ // x east km, y north km, z 0..1 exaggerated
+  const X=(x-maxX/2),Y=(y-maxY/2);
+  const rx=X*ca-Y*sa,ry=X*sa+Y*ca;
+  return[cx+rx*S,cy+ry*S*0.45-z*h*0.3,ry];
+ }
+ // terrain mesh
+ const N=18,quads=[];
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+  const u0=i/N,u1=(i+1)/N,v0=j/N,v1=(j+1)/N;
+  const corners=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(c=>proj(c[0]*maxX,c[1]*maxY,terrainH(c[0],c[1])*0.55));
+  quads.push({corners,depth:corners.reduce((a,c)=>a+c[2],0)/4,hgt:terrainH((u0+u1)/2,(v0+v1)/2)});
+ }
+ quads.sort((a,b)=>a.depth-b.depth);
+ quads.forEach(q=>{
+  const v=q.hgt,c=v<0.45?[90,140,95]:v<0.62?[130,160,95]:v<0.78?[175,155,100]:[160,125,90];
+  ctx.fillStyle="rgb("+c.join(",")+")";ctx.strokeStyle="rgba(20,40,30,.25)";ctx.lineWidth=0.5;
+  ctx.beginPath();q.corners.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();ctx.stroke();
+ });
+ // pipeline on terrain, z from elevation (exaggerated, schematic)
+ const linePts=xy.map(p=>proj(p.x,p.y,0.18+0.5*((p.el-elMin)/((elMax-elMin)||1))));
+ ctx.strokeStyle="#fff";ctx.lineWidth=6;ctx.lineJoin="round";ctx.beginPath();
+ linePts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+ ctx.strokeStyle="#ef4444";ctx.lineWidth=3;ctx.beginPath();
+ linePts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+ xy.forEach((p,i)=>{geoMarker(ctx,linePts[i][0],linePts[i][1],p.type);
+  ctx.fillStyle="#fff";ctx.font="11px sans-serif";ctx.textAlign="left";
+  ctx.fillText(p.name,linePts[i][0]+8,linePts[i][1]-6);});
+ ctx.fillStyle="rgba(255,255,255,.92)";ctx.font="12px sans-serif";ctx.textAlign="left";
+ ctx.fillText("3D地形+管道（拖动旋转，高程夸张示意）",10,18);
+}
 function draw3D(cv,mod,rows,f,rot){
+ if(mod.id==="geo")return drawGeo3D(cv,mod,rows,f,rot);
  const{ctx,w,h}=setupCanvas(cv,300);
  ctx.fillStyle="#0f2238";ctx.fillRect(0,0,w,h);
  const cy=h*0.52,R=h*0.26,x0=46,x1=w-46,N=26;
@@ -372,7 +557,56 @@ function cover_drawTwin(g,t){
   g.fillStyle="#1450a0";g.font="bold 14px sans-serif";g.fillText(["电位 正常","压力 正常","⚠ 关注","壁厚 正常"][i],p[0]-36,p[1]-57);});
  coverTxt(g,"三维管段 + 数据挂载（示意）",30,36);
 }
-const COVER_DRAW={ili:cover_drawILI,corr:cover_drawCorr,cp:cover_drawCP,stray:cover_drawStray,coat:cover_drawCoat,stress:cover_drawStress,leak:cover_drawLeak,twin:cover_drawTwin};
+
+function cover_drawGeo(g,t){
+ g.clearRect(0,0,640,320);
+ // terrain bands + contours
+ for(let i=0;i<36;i++)for(let j=0;j<18;j++){
+  const h=terrainH(i/36,1-j/18);
+  const c=h<0.42?[168,199,145]:h<0.58?[199,214,150]:h<0.72?[222,205,150]:h<0.86?[205,175,130]:[178,148,118];
+  g.fillStyle="rgb("+c.join(",")+")";g.fillRect(i*17.8,j*17.8,18.8,18.8);
+ }
+ g.strokeStyle="rgba(120,92,55,.55)";g.lineWidth=1.5;
+ [[140,70],[525,240]].forEach(hill=>{for(let i=1;i<=4;i++){g.beginPath();g.ellipse(hill[0],hill[1],i*30,i*17,0.4,0,7);g.stroke();}});
+ // graticule + lon/lat labels
+ g.strokeStyle="rgba(90,110,140,.45)";g.lineWidth=1;g.fillStyle="#475569";g.font="12px sans-serif";
+ for(let i=0;i<=4;i++){const x=40+i*140;g.beginPath();g.moveTo(x,0);g.lineTo(x,320);g.stroke();
+  g.fillText((105.42+i*0.03).toFixed(2)+"°E",x-24,312);}
+ for(let i=0;i<=3;i++){const y=30+i*85;g.beginPath();g.moveTo(0,y);g.lineTo(640,y);g.stroke();
+  g.fillText((31.68-i*0.02).toFixed(2)+"°N",6,y-5);}
+ // river + road + village
+ g.strokeStyle="rgba(70,140,205,.9)";g.lineWidth=9;g.lineCap="round";g.beginPath();
+ for(let i=0;i<=40;i++){const u=i/40,x=u*640,y=235-120*u+22*Math.sin(u*9);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+ g.strokeStyle="rgba(120,120,120,.9)";g.lineWidth=5;g.beginPath();
+ for(let i=0;i<=40;i++){const u=i/40,x=u*640,y=55+200*u+16*Math.sin(u*7+2);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+ g.fillStyle="rgba(150,90,70,.9)";
+ for(let i=0;i<8;i++)g.fillRect(205+(i%4)*13,128+Math.floor(i/4)*12,10,8);
+ coverTxt(g,"村庄",205,122,"#7a4a35");
+ // pipeline red line + markers + travelling pulse
+ const pts=[[45,255],[165,215],[285,180],[400,140],[520,100],[600,70]];
+ g.strokeStyle="#fff";g.lineWidth=9;g.lineJoin="round";g.beginPath();
+ pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();
+ g.strokeStyle="#dc2626";g.lineWidth=4.5;g.beginPath();
+ pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();
+ const types=["站场","测试桩","穿越","测试桩","阀室","站场"];
+ pts.forEach((p,i)=>geoMarker(g,p[0],p[1],types[i]));
+ coverTxt(g,"K0",38,282,"#c0392b");coverTxt(g,"测试桩",255,205,"#b45309");coverTxt(g,"阀室",505,82,"#7c3aed");
+ let total=0;const seg=[];
+ for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);total+=d}
+ let dist=(t*80)%total,px=pts[0][0],py=pts[0][1];
+ for(let i=0;i<seg.length;i++){if(dist<=seg[i]){const k=dist/seg[i];px=pts[i][0]+(pts[i+1][0]-pts[i][0])*k;py=pts[i][1]+(pts[i+1][1]-pts[i][1])*k;break}dist-=seg[i];}
+ g.fillStyle="#fff";g.strokeStyle="#dc2626";g.lineWidth=2.5;g.beginPath();g.arc(px,py,8+Math.sin(t*6)*2,0,7);g.fill();g.stroke();
+ // north arrow + scale + legend
+ g.fillStyle="#1450a0";g.beginPath();g.moveTo(605,28);g.lineTo(614,58);g.lineTo(605,50);g.lineTo(596,58);g.closePath();g.fill();
+ g.font="bold 16px sans-serif";g.fillText("N",598,22);
+ g.fillStyle="rgba(255,255,255,.92)";g.fillRect(468,272,158,24);g.strokeStyle="#999";g.lineWidth=1;g.strokeRect(468,272,158,24);
+ g.fillStyle="#222";g.fillRect(478,286,40,5);g.strokeRect(478,286,80,5);
+ g.font="12px sans-serif";g.fillText("1 km",492,284);
+ g.strokeStyle="#dc2626";g.lineWidth=3;g.beginPath();g.moveTo(565,288);g.lineTo(590,288);g.stroke();
+ g.fillStyle="#222";g.fillText("管道",594,292);
+ coverTxt(g,"地形 + 管道线路（经纬度示意）",30,36);
+}
+const COVER_DRAW={ili:cover_drawILI,corr:cover_drawCorr,cp:cover_drawCP,stray:cover_drawStray,coat:cover_drawCoat,stress:cover_drawStress,leak:cover_drawLeak,twin:cover_drawTwin,geo:cover_drawGeo};
 let coverAnimId=null,coverList=[],coverRunning=false,coverTimer=null,lastCoverDraw=0;
 let coverPlaying=true,coverSpeed=1;const coverPaused={};let coverAcc=0,coverLast=null;
 function drawCovers(forceAll){coverList.forEach(function(c){
@@ -470,7 +704,8 @@ function renderList(){
   coat:{t:"5. 防腐层破损定位",tags:["PCM / DCVG","破损点"],p:"地面检测沿管线定位防腐层破损点，柱高示意破损严重程度分级（示意）。"},
   stress:{t:"6. 应力应变（沉降 / 悬空）",tags:["弯曲变形","应变集中"],p:"地基沉降或冲刷悬空使管道弯曲，颜色越红应变越大，弯曲段为重点监测部位（示意）。"},
   leak:{t:"7. 泄漏扩散与压力波",tags:["泄漏羽流","压力突降"],p:"泄漏点介质喷出扩散，同时压力波向上下游传播，负压波法据此定位泄漏（示意）。"},
-  twin:{t:"8. 管道数字孪生",tags:["三维管段","数据挂载"],p:"把真实管道建成三维模型，检测、电位、压力等数据挂到对应管段上统一查看（示意）。"}};
+  twin:{t:"8. 管道数字孪生",tags:["三维管段","数据挂载"],p:"把真实管道建成三维模型，检测、电位、压力等数据挂到对应管段上统一查看（示意）。",
+  geo:{t:"9. 地形管道图",tags:["经纬度","地形底图"],p:"填入或上传经纬度坐标点，在地形示意底图上连成管道线路，带经纬度网格、测试桩、指北针和比例尺（示意）。"}}};
  const g=$("#cards");g.innerHTML="";const covers=[];
  MODS.forEach(m=>{
   const c=COVER_CARDS[m.id];

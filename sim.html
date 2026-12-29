@@ -65,7 +65,7 @@ footer{color:#888;font-size:12px;padding:16px;text-align:center;line-height:1.7}
 "use strict";
 const $=s=>document.querySelector(s);
 function num(v,d){const n=parseFloat(v);return isNaN(n)?(d||0):n}
-function fmt(n,d){d=d==null?2:d;return (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toString()}
+function fmt(n,d){d=d==null?2:d;if(!isFinite(n))return "—";return (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toString()}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function clamp(v,a,b){v=num(v);return Math.max(a,Math.min(b,v))}
 function fin(v){if(v==null||String(v).trim()==="")return NaN;const n=parseFloat(v);return isFinite(n)?n:NaN}
@@ -87,8 +87,10 @@ const MODS=[
  fields:[["t0","公称壁厚 mm",11],["rate","腐蚀速率 mm/a",0.1],["tallow","允许最小壁厚 mm",8.8]],
  cols:["里程m","壁厚mm","时钟位置"],x:0,ys:[1],yname:"壁厚 mm",thrFn:f=>[[f.tallow,"#dc2626","允许最小 "+f.tallow]],
  ex:[[0,10.8,6],[300,10.5,5],[650,9.9,6],[1000,9.4,6.5],[1400,10.2,3],[1800,9.1,6],[2200,10.6,9],[2600,9.7,6],[3000,10.9,12]],
- judge(r,f){const mn=Math.min.apply(null,r.map(a=>num(a[1])));const life=f.rate>0?(mn-f.tallow)/f.rate:0;
-  return{t:"测点 "+r.length+" 个，最小壁厚 "+fmt(mn)+" mm，减薄 "+fmt((1-mn/f.t0)*100,1)+"%；按速率 "+f.rate+" mm/a 估算，距允许最小壁厚约 "+(life>0?fmt(life,1)+" 年":"已低于允许值")+"。"+(mn<f.tallow?"最小壁厚已低于允许值，应做强度校核。":""),warn:mn<f.tallow||life<3}}},
+ judge(r,f){const mn=Math.min.apply(null,r.map(a=>num(a[1])));const life=f.rate>0?(mn-f.tallow)/f.rate:NaN;
+  const thin=f.t0>0?"减薄 "+fmt((1-mn/f.t0)*100,1)+"%":"公称壁厚未填（须>0），减薄率无法计算";
+  const lifeTxt=!(f.rate>0)?"腐蚀速率未填（须>0），寿命无法估算":life>0?"按速率 "+f.rate+" mm/a 估算，距允许最小壁厚约 "+fmt(life,1)+" 年":"已低于允许值";
+  return{t:"测点 "+r.length+" 个，最小壁厚 "+fmt(mn)+" mm，"+thin+"；"+lifeTxt+"。"+(mn<f.tallow?"最小壁厚已低于允许值，应做强度校核。":""),warn:mn<f.tallow||(isFinite(life)&&life<3)}}},
 {id:"cp",icon:"⚡",name:"3. 阴极保护电位",desc:"多桩多期电位导入，画ON/OFF电位沿线曲线和-850mV准则判定。",
  fields:[["crit","保护准则 mV",-850]],
  cols:["桩号","里程km","ON电位mV","OFF电位mV"],x:1,ys:[2,3],yname:"电位 mV",thrFn:f=>[[f.crit,"#dc2626","准则 "+f.crit]],
@@ -104,14 +106,15 @@ const MODS=[
  fields:[["len","本段长度 m",3215]],
  cols:["里程m","破损程度1-4","破损面积cm2"],x:0,ys:[1],yname:"破损程度（1~4级）",thr:[[3,"#dc2626","3级"]],
  ex:[[210,2,30],[560,1,10],[980,3,120],[1450,2,45],[1900,4,260],[2350,2,35],[2780,3,140],[3050,1,8]],
- judge(r,f){const mx=Math.max.apply(null,r.map(a=>num(a[1])));const dens=r.length/(f.len/1000);
-  return{t:"破损点 "+r.length+" 处，密度 "+fmt(dens)+" 处/km，最重 "+fmt(mx,0)+" 级。"+(mx>=4?"有4级破损，应优先开挖修复。":mx>=3?"有3级破损，建议列入修复计划。":"破损较轻，结合阴保电位综合判断。"),warn:mx>=3}}},
+ judge(r,f){const mx=Math.max.apply(null,r.map(a=>num(a[1])));
+  const densTxt=f.len>0?"密度 "+fmt(r.length/(f.len/1000))+" 处/km":"本段长度未填（须>0），密度无法计算";
+  return{t:"破损点 "+r.length+" 处，"+densTxt+"，最重 "+fmt(mx,0)+" 级。"+(mx>=4?"有4级破损，应优先开挖修复。":mx>=3?"有3级破损，建议列入修复计划。":"破损较轻，结合阴保电位综合判断。"),warn:mx>=3}}},
 {id:"stress",icon:"📐",name:"6. 应力应变 / 沉降",desc:"沉降量导入，画沉降曲线、管体弯曲仿真和3D变形管段。",
  fields:[["D","管径 mm",813]],
  cols:["里程m","沉降量mm","应变με"],x:0,ys:[1],yname:"沉降量 mm",thr:[],
  ex:[[0,0,20],[200,35,120],[400,95,310],[600,160,520],[800,120,390],[1000,55,180],[1200,10,40]],
  judge(r,f){const mx=Math.max.apply(null,r.map(a=>num(a[1])));const ms=Math.max.apply(null,r.map(a=>num(a[2]||0)));
-  return{t:"最大沉降 "+fmt(mx,0)+" mm（约管径的 "+fmt(mx/f.D*100,1)+"%），最大应变 "+fmt(ms,0)+" με。"+(ms>=1000?"应变较高，应做应力校核并治理沉降。":ms>=500?"应变偏高，建议加密监测并校核。":"沉降和应变不高，常规监测。"),warn:ms>=500}}},
+  return{t:"最大沉降 "+fmt(mx,0)+" mm（"+(f.D>0?"约管径的 "+fmt(mx/f.D*100,1)+"%":"管径未填（须>0），占比无法计算")+"），最大应变 "+fmt(ms,0)+" με。"+(ms>=1000?"应变较高，应做应力校核并治理沉降。":ms>=500?"应变偏高，建议加密监测并校核。":"沉降和应变不高，常规监测。"),warn:ms>=500}}},
 {id:"leak",icon:"💧",name:"7. 泄漏扩散 / 压力",desc:"压力时序导入，画压力衰减曲线、泄漏羽流仿真和规模判定。",
  fields:[["p0","运行压力 MPa",6.3],["hole","泄漏孔径 mm",10],["pos","泄漏位置 m",1500]],
  cols:["时间s","压力MPa","流量m3/h"],x:0,ys:[1],yname:"压力 MPa",thr:[],
@@ -156,10 +159,12 @@ function rowsFromAOA(aoa,mod){
  if(!aoa||!aoa.length)return[];
  let start=0;
  const first=aoa[0].map(v=>String(v==null?"":v).trim());
- const nameHit=first.some((v,j)=>v!==""&&mod.cols[j]&&(v===mod.cols[j]||mod.cols[j].indexOf(v)>=0||v.indexOf(mod.cols[j].replace(/[^\u4e00-\u9fa5]/g,""))>=0&&/[\u4e00-\u9fa5]/.test(v)));
  const numCols=[mod.x].concat(mod.ys||[]);
+ // 数值列全部能解析为数字 => 数据行，绝不误判表头（如防腐层程度=1/4 曾被列名“破损程度1-4”子串命中吞掉）
+ const allNum=numCols.length>0&&numCols.every(j=>first[j]!==""&&first[j]!=null&&isFinite(parseFloat(first[j])));
+ const nameHit=first.some((v,j)=>v.length>=2&&isNaN(parseFloat(v))&&mod.cols[j]&&(v===mod.cols[j]||mod.cols[j].indexOf(v)>=0||(mod.cols[j].replace(/[^\u4e00-\u9fa5]/g,"")!==""&&v.indexOf(mod.cols[j].replace(/[^\u4e00-\u9fa5]/g,""))>=0&&/[\u4e00-\u9fa5]/.test(v))));
  const numBad=numCols.filter(j=>isNaN(parseFloat(first[j]))).length;
- const isHeader=nameHit||numBad>=Math.max(1,Math.ceil(numCols.length/2));
+ const isHeader=!allNum&&(nameHit||numBad>=Math.max(1,Math.ceil(numCols.length/2)));
  if(isHeader)start=1;
  const rows=[];
  for(let i=start;i<aoa.length;i++){
@@ -272,14 +277,14 @@ function detailILI(g,t,mod,rows,f){
   g.beginPath();g.ellipse(x,y,10+d*0.28,6+d*0.1,0,0,7);g.fill();});
  const mx=rows.reduce((a,r)=>num(r[1])>num(a[1])?r:a,rows[0]);
  coverTxt(g,"最深缺陷 "+fmt(num(mx[1]),0)+"%壁厚 @"+mx[0]+"m",clamp(X(mx)-40,30,400),215,"#c0392b");
- const x=60+((t*70)%520);
+ const x=60+((t*70)%460);
  g.fillStyle="#e67e22";g.fillRect(x,92,86,66);g.fillStyle="#1450a0";g.fillRect(x+8,82,14,86);g.fillRect(x+64,82,14,86);
  g.fillStyle="#fff";g.font="bold 16px sans-serif";g.textAlign="left";g.fillText("检测器",x+18,130);
  for(let i=0;i<6;i++){g.strokeStyle="rgba(20,80,160,.55)";g.lineWidth=2;g.beginPath();g.arc(x+43,125,26+i*9,Math.PI*1.15,Math.PI*1.85);g.stroke();}
  g.strokeStyle="#bbb";g.lineWidth=1;g.beginPath();g.moveTo(30,275);g.lineTo(610,275);g.stroke();
  g.strokeStyle="#c0392b";g.lineWidth=3;g.beginPath();
  for(let i=0;i<=580;i+=4){const px=30+i;let v=0;
-  rows.forEach(r=>{v=Math.max(v,num(r[1])/100*Math.exp(-Math.pow((px-X(r))/26,2)))});
+  rows.forEach(r=>{v=Math.max(v,clamp(r[1],0,100)/100*Math.exp(-Math.pow((px-X(r))/26,2)))});
   const y=275-v*52+Math.sin(i/9+t*4)*2;i===0?g.moveTo(px,y):g.lineTo(px,y);}
  g.stroke();coverTxt(g,"缺陷信号波形（你的数据）",30,250);
 }
@@ -316,16 +321,17 @@ function detailCP(g,t,mod,rows,f){
   sr.forEach((r,i)=>{const px=X(r),py=Y(num(r[cfg[0]]));i===0?g.moveTo(px,py):g.lineTo(px,py);});
   if(sr.length>1)g.stroke();});
  coverTxt(g,"ON电位",520,36,"#7d9cc2");coverTxt(g,"OFF电位",30,36);
- const step=labelStep(sr.length,20);
+ const step=labelStep(sr.length,20);let disp=0;
  sr.forEach((r,ri)=>{const x=X(r);
   g.fillStyle=num(r[3])>f.crit?"#c0392b":"#e67e22";g.fillRect(x-3,202,6,46);
   g.beginPath();g.arc(x,clamp(Y(num(r[3])),42,244),5,0,7);g.fill();
   if(showLabel(ri,sr.length,step)){
    const lab=String(r[0]).indexOf("#")>=0?String(r[0]):r[0]+"#桩";
    g.font="bold 12px sans-serif";g.textAlign="center";
-   g.fillText(lab,clamp(x,34,606),196-(ri%3)*15);
+   g.fillText(lab,clamp(x,34,606),196-(disp%3)*15);
    g.fillStyle="#475569";g.font="10px sans-serif";
-   g.fillText(fmt(num(r[1]),1)+"km",clamp(x,34,606),298+(ri%2)*13);
+   if(sr.length<=20||disp%2===0)g.fillText(fmt(num(r[1]),1)+"km",clamp(x,34,606),298+(sr.length<=20?(disp%2)*13:6));
+   disp++;
   }});
  g.textAlign="left";
  const bad=sr.filter(r=>num(r[3])>f.crit);
@@ -408,23 +414,27 @@ function detailTwin(g,t,mod,rows,f){
  const y0=clamp(92+(n-1)*segW*0.35+segW*0.17,120,272);
  function seg(x,y,c,w){g.fillStyle=c;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y-w*0.35);g.lineTo(x+w+30,y-w*0.35+24);g.lineTo(x+30,y+24);g.closePath();g.fill();
   g.fillStyle="rgba(255,255,255,.35)";g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y-w*0.35);g.lineTo(x+w+12,y-w*0.35+10);g.lineTo(x+12,y+10);g.closePath();g.fill();}
+ const stepT=labelStep(n,10);let disp=0;
  rows.forEach((r,i)=>{
   const bad=num(r[3])>f.crit||num(r[4])<f.tallow;
   const x=x0+i*segW,y=y0-i*segW*0.35;
   seg(x,y,bad?"#e67e22":(i%2?"#5b8cc0":"#7d9cc2"),segW);
   const px=x+segW/2,py=y-segW*0.17;
   g.fillStyle=bad?"#c0392b":"#2e9e4f";g.beginPath();g.arc(px,py,Math.min(9,Math.max(4,segW*0.12))+Math.sin(t*3+i)*1.5,0,7);g.fill();
-  if(n>10&&!showLabel(i,n,labelStep(n,10)))return;
-  const lw=clamp(segW*1.7,64,104),lx=clamp(px-lw/2,4,640-lw-4);
-  const ly=clamp(py-72-(i%3)*13,34,240);
-  g.strokeStyle="rgba(20,80,160,.5)";g.lineWidth=2;g.beginPath();g.moveTo(px,py);g.lineTo(px,ly+34);g.stroke();
+  if(n>10&&!showLabel(i,n,stepT))return;
+  // 段多时标签框下限随段宽缩小且不超过显示间距，避免50段时框互相重叠；框太窄只显示段名
+  let lw=clamp(segW*1.7,Math.min(64,Math.max(30,segW*3)),104);
+  if(n>10)lw=Math.min(lw,Math.max(28,segW*stepT-4));
+  const bh=lw<56?20:34,lx=clamp(px-lw/2,4,640-lw-4);
+  const ly=clamp(py-72-(disp%3)*13,34,240);disp++;
+  g.strokeStyle="rgba(20,80,160,.5)";g.lineWidth=2;g.beginPath();g.moveTo(px,py);g.lineTo(px,ly+bh);g.stroke();
   g.fillStyle="#fff";g.strokeStyle="#1450a0";g.lineWidth=1;
-  const label=String(r[0])+" "+(bad?"⚠关注":"正常");
-  g.fillRect(lx,ly,lw,34);g.strokeRect(lx,ly,lw,34);
+  const label=bh===20?String(r[0]):String(r[0])+" "+(bad?"⚠关注":"正常");
+  g.fillRect(lx,ly,lw,bh);g.strokeRect(lx,ly,lw,bh);
   g.fillStyle=bad?"#c0392b":"#1450a0";g.font="bold 12px sans-serif";g.textAlign="center";
   g.fillText(label,lx+lw/2,ly+15,lw-6);
-  g.font="11px sans-serif";g.fillStyle="#334155";
-  g.fillText(r[3]+"mV / "+r[4]+"mm",lx+lw/2,ly+29,lw-6);});
+  if(bh===34){g.font="11px sans-serif";g.fillStyle="#334155";
+   g.fillText(r[3]+"mV / "+r[4]+"mm",lx+lw/2,ly+29,lw-6);}});
  g.textAlign="left";coverTxt(g,"三维管段 + 数据挂载（你的管段）",30,36);
 }
 const DETAIL_DRAW={ili:detailILI,corr:detailCorr,cp:detailCP,stray:detailStray,coat:detailCoat,stress:detailStress,leak:detailLeak,twin:detailTwin};
@@ -446,7 +456,7 @@ function drawSim(cv,mod,rows,f){
 }
 function geoPts(rows){
  return rows.map(r=>({name:String(r[0]||""),lon:num(r[1],NaN),lat:num(r[2],NaN),km:num(r[3]),el:num(r[4]),type:String(r[5]||"点")}))
-  .filter(p=>isFinite(p.lon)&&isFinite(p.lat));
+  .filter(p=>isFinite(p.lon)&&isFinite(p.lat)&&Math.abs(p.lon)<=180&&Math.abs(p.lat)<=90);
 }
 function terrainH(u,v){ // deterministic pseudo terrain 0..1, schematic only
  return 0.5+0.28*Math.sin(u*5.1+v*2.3)+0.22*Math.sin(v*6.7-u*3.1)+0.18*Math.exp(-((u-0.22)*(u-0.22)+(v-0.78)*(v-0.78))*9)+0.2*Math.exp(-((u-0.82)*(u-0.82)+(v-0.25)*(v-0.25))*8);
@@ -458,12 +468,14 @@ function drawGeoBase(ctx,L,T,pw,ph){
   const c=h<0.42?[168,199,145]:h<0.58?[199,214,150]:h<0.72?[222,205,150]:h<0.86?[205,175,130]:[178,148,118];
   ctx.fillStyle="rgb("+c.join(",")+")";ctx.fillRect(L+x,T+y,cell+1,cell+1);
  }
- // contour rings around two hills
+ // contour rings around two hills (clipped to base-map area)
+ ctx.save();ctx.beginPath();ctx.rect(L,T,pw,ph);ctx.clip();
  ctx.strokeStyle="rgba(120,92,55,.55)";ctx.lineWidth=1;
  [[0.22,0.22],[0.82,0.75],[0.55,0.12]].forEach(hill=>{
   for(let i=1;i<=5;i++){ctx.beginPath();
    ctx.ellipse(L+hill[0]*pw,T+hill[1]*ph,i*pw*0.045,i*ph*0.075,0.4,0,7);ctx.stroke();}
  });
+ ctx.restore();
  // river
  ctx.strokeStyle="rgba(70,140,205,.9)";ctx.lineWidth=Math.max(5,pw*0.012);ctx.lineCap="round";ctx.beginPath();
  for(let i=0;i<=40;i++){const u=i/40,x=L+u*pw,y=T+ph*(0.68-0.38*u+0.07*Math.sin(u*9));i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
@@ -513,7 +525,7 @@ function drawGeoSim(cv,mod,rows,f){
    ctx.strokeStyle="rgba(90,110,140,.4)";ctx.lineWidth=1;ctx.fillStyle="#475569";ctx.font="10px sans-serif";
    for(let i=0;i<=4;i++){const lon=loMin+(loMax-loMin)*i/4,x=X(lon);
     ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();
-    ctx.textAlign="center";ctx.fillText(lon.toFixed(4)+"°E",x,T+ph+15);}
+    ctx.textAlign="center";ctx.fillText(lon.toFixed(4)+"°E",clamp(x,30,w-30),T+ph+15);}
    for(let i=0;i<=4;i++){const lat=laMin+(laMax-laMin)*i/4,y=Y(lat);
     ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke();
     ctx.textAlign="right";ctx.fillText(lat.toFixed(4)+"°N",L-4,y+3);}
@@ -533,25 +545,29 @@ function drawGeoSim(cv,mod,rows,f){
     ctx.fillStyle="#fff";ctx.strokeStyle="#dc2626";ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(px,py,6+Math.sin(t*6)*1.5,0,7);ctx.fill();ctx.stroke();
    }
+   let disp=0;
    pts.forEach((p,i)=>{
     geoMarker(ctx,X(p.lon),Y(p.lat),p.type);
     if(!showLabel(i,pts.length,labelStep(pts.length,16)))return;
     ctx.font="11px sans-serif";
     const lab=p.name+(isFinite(p.km)?" K"+fmt(p.km,1):"");
-    const ly2=clamp(Y(p.lat)+(i%2?16:-7),T+12,T+ph-4);
+    const ly2=clamp(Y(p.lat)+((disp++)%2?16:-7),T+12,T+ph-4);
     ctx.lineWidth=3;ctx.strokeStyle="rgba(255,255,255,.85)";ctx.fillStyle="#1f2937";
     if(X(p.lon)>L+pw-150){ctx.textAlign="right";ctx.strokeText(lab,X(p.lon)-9,ly2);ctx.fillText(lab,X(p.lon)-9,ly2);}
     else{ctx.textAlign="left";ctx.strokeText(lab,X(p.lon)+9,ly2);ctx.fillText(lab,X(p.lon)+9,ly2);}
    });
    // scale bar: meters per pixel
    const mPerPx=111320/(scale); // scale is px per degree lat; 1 deg lat ~111320 m
-   const targets=[100,200,500,1000,2000,5000,10000];
-   let nice=targets[0];targets.forEach(v=>{if(v/mPerPx<=110)nice=v});
-   const sw=nice/mPerPx,sx=L+pw-sw-8,sy=T+ph-14;
+   const targets=[5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000];
+   let nice=0;targets.forEach(v=>{if(v/mPerPx<=110)nice=v});
+   let sw,sx;const sy=T+ph-14;
+   if(nice>0){sw=nice/mPerPx;}
+   else{sw=110;nice=mPerPx*sw;} // 极近距离时条宽封顶110px，按实际米数标注
+   sx=L+pw-sw-8;
    ctx.fillStyle="#fff";ctx.fillRect(sx-4,sy-13,sw+8,20);
    ctx.fillStyle="#222";ctx.fillRect(sx,sy,sw/2,4);ctx.strokeStyle="#222";ctx.strokeRect(sx,sy,sw,4);
    ctx.font="10px sans-serif";ctx.textAlign="center";
-   ctx.fillText(nice>=1000?(nice/1000)+" km":nice+" m",sx+sw/2,sy-3);
+   ctx.fillText(nice>=1000?fmt(nice/1000,2)+" km":fmt(nice,nice<10?1:0)+" m",sx+sw/2,sy-3);
   }
   // north arrow
   const nx=w-30,ny=52;
@@ -670,7 +686,7 @@ function coverTxt(g,s,x,y,c){g.fillStyle=c||"#1450a0";g.font="bold 17px sans-ser
 function cover_drawILI(g,t){
  g.clearRect(0,0,640,320);coverPipe(g,30,70,580,110);
  g.fillStyle="#c0392b";g.beginPath();g.ellipse(470,180,34,12,0,0,7);g.fill();coverTxt(g,"金属损失",430,215,"#c0392b");
- const x=60+((t*70)%520);
+ const x=60+((t*70)%460);
  g.fillStyle="#e67e22";g.fillRect(x,92,86,66);g.fillStyle="#1450a0";g.fillRect(x+8,82,14,86);g.fillRect(x+64,82,14,86);
  g.fillStyle="#fff";g.font="bold 16px sans-serif";g.fillText("检测器",x+18,130);
  for(let i=0;i<6;i++){g.strokeStyle="rgba(20,80,160,.55)";g.lineWidth=2;g.beginPath();g.arc(x+43,125,26+i*9,Math.PI*1.15,Math.PI*1.85);g.stroke();}
@@ -746,9 +762,10 @@ function cover_drawTwin(g,t){
  seg(50,235,"#7d9cc2");seg(185,188,"#5b8cc0");seg(320,141,"#e67e22");seg(455,94,"#7d9cc2");
  [[95,205],[235,158],[370,111],[505,64]].forEach((p,i)=>{
   g.fillStyle=i===2?"#c0392b":"#2e9e4f";g.beginPath();g.arc(p[0],p[1],9+Math.sin(t*3+i)*2,0,7);g.fill();
-  g.strokeStyle="rgba(20,80,160,.5)";g.lineWidth=2;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0],p[1]-44);g.stroke();
-  g.fillStyle="#fff";g.strokeStyle="#1450a0";g.fillRect(p[0]-42,p[1]-78,92,32);g.strokeRect(p[0]-42,p[1]-78,92,32);
-  g.fillStyle="#1450a0";g.font="bold 14px sans-serif";g.fillText(["电位 正常","压力 正常","⚠ 关注","壁厚 正常"][i],p[0]-36,p[1]-57);});
+  const by=Math.max(2,p[1]-78); // 最高一框原 y=-14 被裁，钳到>=2，文字/连线同步
+  g.strokeStyle="rgba(20,80,160,.5)";g.lineWidth=2;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0],by+32);g.stroke();
+  g.fillStyle="#fff";g.strokeStyle="#1450a0";g.fillRect(p[0]-42,by,92,32);g.strokeRect(p[0]-42,by,92,32);
+  g.fillStyle="#1450a0";g.font="bold 14px sans-serif";g.fillText(["电位 正常","压力 正常","⚠ 关注","壁厚 正常"][i],p[0]-36,by+21);});
  coverTxt(g,"三维管段 + 数据挂载（示意）",30,36);
 }
 
@@ -827,6 +844,16 @@ function resumeCovers(force){const lv=$("#listView");
  if(coverList.length&&lv&&lv.style.display!=="none"&&(force||!coverRunning))startCovers(coverList);}
 document.addEventListener("visibilitychange",function(){if(!document.hidden)resumeCovers(true);});
 window.addEventListener("pageshow",function(){resumeCovers(true);});
+let detailRender=null,resizeTimer=null,lastWinW=window.innerWidth;
+window.addEventListener("resize",function(){
+ if(window.innerWidth===lastWinW)return; // 手机滚动地址栏伸缩只改高度，不重绘
+ lastWinW=window.innerWidth;
+ clearTimeout(resizeTimer);
+ resizeTimer=setTimeout(function(){
+  const dv=$("#detailView");
+  if(detailRender&&dv&&dv.className.indexOf("open")>=0)detailRender(); // 详情按新宽度重绘；封面/地图视图不重置
+ },200);
+});
 function thumb(cv,mod){
  const rows=state[mod.id].rows,f={};mod.fields.forEach(fd=>f[fd[0]]=fd[2]);
  draw3D(cv,mod,rows,f,0.6);
@@ -920,6 +947,7 @@ window.geoPopSave=function(i){
 window.geoPopDel=function(i){
  const rows=geoCtx.st.rows.slice();rows.splice(i,1);
  if(geoMap)geoMap.closePopup();
+ if(!rows.length&&geoLayer)geoLayer.clearLayers(); // 删到0点立即清标记，不等重绘
  geoSync(rows,false);
 };
 function ensureGeoMap(rows){
@@ -965,7 +993,7 @@ function ensureGeoMap(rows){
   L.polyline(pts.map(p=>[p.lat,p.lon]),{color:"#dc2626",weight:4}).addTo(geoLayer);
  }
  const rowIndex={}; // map valid point order back to rows index
- let vi=0;rows.forEach((r,i)=>{if(isFinite(num(r[1],NaN))&&isFinite(num(r[2],NaN)))rowIndex[vi++]=i;});
+ let vi=0;rows.forEach((r,i)=>{const lo=num(r[1],NaN),la=num(r[2],NaN);if(isFinite(lo)&&isFinite(la)&&Math.abs(lo)<=180&&Math.abs(la)<=90)rowIndex[vi++]=i;});
  pts.forEach((p,i)=>{
   const ri=rowIndex[i];
   const icon=L.divIcon({className:"geo-pin",iconSize:[16,16],iconAnchor:[8,8],
@@ -1057,6 +1085,7 @@ function geoComposite(rows,pulseK){
 }
 
 function renderList(){
+ detailRender=null;
  destroyGeoMap();
  if(animId)cancelAnimationFrame(animId);stopCovers();
  $("#listView").style.display="block";$("#detailView").className="detail";$("#detailView").innerHTML="";
@@ -1132,7 +1161,16 @@ function openDetail(id){
  function getF(){const f={};mod.fields.forEach(fd=>f[fd[0]]=num($("#f_"+fd[0]).value,fd[2]));return f}
  function render(){
   const rows=rowsFromAOA(parseCSV(ta.value),mod);
-  if(!rows.length){$("#msg").textContent="没有读到数据，请检查格式。";return}
+  if(!rows.length){
+   st.rows=[];
+   $("#msg").textContent="没有读到数据，请检查格式。";
+   $("#tbl").innerHTML="";
+   const je0=$("#judge");je0.textContent="暂无数据，填入或上传数据后点“生成图形”。";je0.className="judge warn";
+   if(animId)cancelAnimationFrame(animId);
+   ["#cvSim","#cvCurve","#cv3d"].forEach(sel=>{const cv=$(sel);if(cv){const c2=cv.getContext("2d");c2.clearRect(0,0,cv.width,cv.height);}});
+   if(mod.id==="geo"){if(geoLayer)geoLayer.clearLayers();if(geoMap)geoMap.closePopup();}
+   return;
+  }
   st.rows=rows;const f=getF();
   $("#msg").textContent="已生成：共 "+rows.length+" 条数据。";
   $("#tbl").innerHTML="<table><tr>"+mod.cols.map(c=>"<th>"+esc(c)+"</th>").join("")+"</tr>"+
@@ -1267,6 +1305,7 @@ function openDetail(id){
    }
   },100);
  };
+ detailRender=render;
  const cv3=$("#cv3d");let drag=null;
  cv3.addEventListener("pointerdown",e=>{drag=e.clientX;cv3.setPointerCapture(e.pointerId)});
  cv3.addEventListener("pointermove",e=>{if(drag==null)return;st.rot+=(e.clientX-drag)*0.01;drag=e.clientX;

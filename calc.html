@@ -8,17 +8,19 @@ h1{font-size:20px} .sub{color:#666;font-size:13px}
 .card{background:#fff;border-radius:10px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .card h2{font-size:16px;margin:0 0 10px}
 label{display:block;font-size:14px;margin:8px 0 4px}
-input,select{width:100%;box-sizing:border-box;padding:9px;font-size:15px;border:1px solid #ccc;border-radius:8px}
-.row{display:flex;gap:10px}.row>div{flex:1}
+input,select{width:100%;box-sizing:border-box;padding:9px;font-size:16px;border:1px solid #ccc;border-radius:8px}
+.row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
 button{width:100%;padding:13px;font-size:16px;background:#1677ff;color:#fff;border:0;border-radius:10px;cursor:pointer}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.tblwrap table{min-width:500px}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid #ddd;padding:5px;text-align:center}
-td input{padding:5px;font-size:13px;text-align:center}
+td input{padding:5px;font-size:16px;text-align:center}
 #result{font-size:15px;line-height:1.7;white-space:pre-wrap}
 .big{font-size:26px;font-weight:700;color:#1677ff}
 a{color:#1677ff}
 </style></head><body><div class="wrap">
 <h1>埋地钢质管道腐蚀防护系统质量等级评价</h1>
-<div class="sub">按 GB/T 19285-2026 附录 K（层次分析法）计算，算例见附录 L。各指标取检测结果中最不安全的数据。页面已预填附录 L 算例数据，可直接点计算验证（应得 S≈81.14，2级）。<br><a href="index.html">← 返回标准查询</a></div>
+<div class="sub">按 GB/T 19285-2026 附录 K（层次分析法）计算，算例见附录 L。各指标取检测结果中最不安全的数据。页面已预填附录 L 算例数据，可直接点计算验证（页面全精度计算 S=81.117，2级；书上为 81.141，相差 0.024，系书中中间步骤四舍五入所致）。<br><a href="index.html">← 返回标准查询</a></div>
 
 <div class="card"><h2>u1 外防腐层状况（表19/20/21）</h2>
 <div class="sub">Rg、Y、P 三个指标测了几个填几个（没测留空）。附录K只说分别评价、取最不安全数据，没规定三者合成方法；本页按最不安全原则取等级最差的一个作为 u1，并在结果里列出三者各自的评价向量。</div>
@@ -28,13 +30,13 @@ a{color:#1677ff}
 <div class="row"><div><label>破损点密度 P (处/100m)</label><input id="u1p" type="number" step="any"></div>
 <div><label>管径 (mm)，填Y时用</label><input id="dia" type="number" step="any" value="660"></div></div>
 
-<table style="margin-top:10px"><tr><td>表19 Rg (kΩ·m²)</td><td>1级</td><td>2级</td><td>3级</td><td>4级</td></tr><tr><td>3PE/环氧粉末</td><td>≥100</td><td>20~100</td><td>5~20</td><td><5</td></tr><tr><td>冷缠带/沥青</td><td>≥10</td><td>5~10</td><td>2~5</td><td><2</td></tr><tr><td>表21 P (处/100m)</td><td>1级</td><td>2级</td><td>3级</td><td>4级</td></tr><tr><td>3PE/环氧粉末</td><td>≤0.1</td><td>0.1~0.5</td><td>0.5~1</td><td>>1</td></tr><tr><td>冷缠带/沥青</td><td>≤0.2</td><td>0.2~1</td><td>1~2</td><td>>2</td></tr></table><div class="sub" style="margin-top:6px">表20 电流衰减率 Y (dB/m)：3PE/环氧粉末 Φ323：≤0.013 / 0.013~0.06 / 0.06~0.129 / &gt;0.129；Φ660：≤0.02 / 0.02~0.072 / 0.072~0.158 / &gt;0.158；Φ813：≤0.021 / 0.021~0.078 / 0.078~0.2 / &gt;0.2。冷缠带/沥青 Φ219：≤0.08 / 0.08~0.11 / 0.11~0.2 / &gt;0.2；Φ323：≤0.093 / 0.093~0.129 / 0.129~0.216 / &gt;0.216；Φ529：≤0.11 / 0.11~0.15 / 0.15~0.23 / &gt;0.23；Φ660：≤0.112 / 0.112~0.158 / 0.158~0.24 / &gt;0.24；Φ813：≤0.114 / 0.114~0.2 / 0.2~0.28 / &gt;0.28；Φ914：≤0.15 / 0.15~0.24 / 0.24~0.3 / &gt;0.3。表列管径之间插值。</div></div>
+<div class="tblwrap"><table style="margin-top:10px"><tr><td>表19 Rg (kΩ·m²)</td><td>1级</td><td>2级</td><td>3级</td><td>4级</td></tr><tr><td>3PE/环氧粉末</td><td>≥100</td><td>20~100</td><td>5~20</td><td><5</td></tr><tr><td>冷缠带/沥青</td><td>≥10</td><td>5~10</td><td>2~5</td><td><2</td></tr><tr><td>表21 P (处/100m)</td><td>1级</td><td>2级</td><td>3级</td><td>4级</td></tr><tr><td>3PE/环氧粉末</td><td>≤0.1</td><td>0.1~0.5</td><td>0.5~1</td><td>>1</td></tr><tr><td>冷缠带/沥青</td><td>≤0.2</td><td>0.2~1</td><td>1~2</td><td>>2</td></tr></table></div><div class="sub" style="margin-top:6px">表20 电流衰减率 Y (dB/m)：3PE/环氧粉末 Φ323：≤0.013 / 0.013~0.06 / 0.06~0.129 / &gt;0.129；Φ660：≤0.02 / 0.02~0.072 / 0.072~0.158 / &gt;0.158；Φ813：≤0.021 / 0.021~0.078 / 0.078~0.2 / &gt;0.2。冷缠带/沥青 Φ219：≤0.08 / 0.08~0.11 / 0.11~0.2 / &gt;0.2；Φ323：≤0.093 / 0.093~0.129 / 0.129~0.216 / &gt;0.216；Φ529：≤0.11 / 0.11~0.15 / 0.15~0.23 / &gt;0.23；Φ660：≤0.112 / 0.112~0.158 / 0.158~0.24 / &gt;0.24；Φ813：≤0.114 / 0.114~0.2 / 0.2~0.28 / &gt;0.28；Φ914：≤0.15 / 0.15~0.24 / 0.24~0.3 / &gt;0.3。表列管径之间插值。</div></div>
 
 <div class="card"><h2>u2 阴极保护有效性</h2>
 <div class="row"><div><label>保护率 (%)</label><input id="u2val" type="number" step="any" value="84.4"></div>
 <div><label>运行率是否合格（≥98%）</label><select id="u2run"><option value="1">合格</option><option value="0">不合格</option></select></div></div>
 
-<table style="margin-top:10px"><tr><td>附录K.3 保护率</td><td>1级</td><td>2级</td><td>3级</td><td>4级</td></tr><tr><td>保护率 %</td><td>>90</td><td>70~90</td><td>50~70</td><td>≤50</td></tr><tr><td>运行率</td><td>合格≥98%</td><td></td><td></td><td>不合格直接4级</td></tr></table></div>
+<div class="tblwrap"><table style="margin-top:10px"><tr><td>附录K.3 保护率</td><td>1级</td><td>2级</td><td>3级</td><td>4级</td></tr><tr><td>保护率 %</td><td>>90</td><td>70~90</td><td>50~70</td><td>≤50</td></tr><tr><td>运行率</td><td>合格≥98%</td><td></td><td></td><td>不合格直接4级</td></tr></table></div></div>
 
 <div class="card"><h2>u3 土壤腐蚀性（表12八项指标）</h2>
 <div class="sub">填最不安全测点的八项检测值，自动算各项评价分数 Ni 和总分 N；没测的项留空按0分（表13注：分项数据不全时根据实际情况确定）。也可以直接在最后填 N 值覆盖。</div>
@@ -50,7 +52,7 @@ a{color:#1677ff}
 <label>土壤腐蚀性综合评价分数 N（自动生成，可直接改）</label>
 <input id="u3val" type="number" step="any" value="16.5">
 
-<table style="margin-top:10px"><tr><td>表13 土壤腐蚀性 N</td><td>1级(弱)</td><td>2级(较弱)</td><td>3级(中)</td><td>4级(强)</td></tr><tr><td>N值</td><td>0~5</td><td>5~11</td><td>11~19</td><td>19~32</td></tr></table></div>
+<div class="tblwrap"><table style="margin-top:10px"><tr><td>表13 土壤腐蚀性 N</td><td>1级(弱)</td><td>2级(较弱)</td><td>3级(中)</td><td>4级(强)</td></tr><tr><td>N值</td><td>0~5</td><td>5~11</td><td>11~19</td><td>19~32</td></tr></table></div></div>
 
 <div class="card"><h2>u4 杂散电流干扰</h2>
 <label>干扰类型 / 评价指标</label>
@@ -64,7 +66,7 @@ a{color:#1677ff}
 </select>
 <label>检测值（最不安全段）</label><input id="u4val" type="number" step="any" value="21">
 
-<table style="margin-top:10px"><tr><td>杂散电流</td><td>弱</td><td>中</td><td>强</td></tr><tr><td>表15 动态直流(有阴保)时间比例%</td><td>≤10</td><td>10~20</td><td>>20</td></tr><tr><td>表16 动态直流(无阴保)η%</td><td>≤5</td><td>5~15</td><td>>15</td></tr><tr><td>表17 交流电流密度 A/m²</td><td><30</td><td>30~100</td><td>>100</td></tr><tr><td>表18 腐蚀速率 mm/a</td><td><0.03</td><td>0.03~0.1</td><td>>0.1</td></tr></table><div class="sub" style="margin-top:6px">附录K将“中”区间等分插值为较弱/较强两档凑成4级；稳态直流合格为1级、不合格为4级。</div></div>
+<div class="tblwrap"><table style="margin-top:10px"><tr><td>杂散电流</td><td>弱</td><td>中</td><td>强</td></tr><tr><td>表15 动态直流(有阴保)时间比例%</td><td>≤10</td><td>10~20</td><td>>20</td></tr><tr><td>表16 动态直流(无阴保)η%</td><td>≤5</td><td>5~15</td><td>>15</td></tr><tr><td>表17 交流电流密度 A/m²</td><td><30</td><td>30~100</td><td>>100</td></tr><tr><td>表18 腐蚀速率 mm/a</td><td><0.03</td><td>0.03~0.1</td><td>>0.1</td></tr></table></div><div class="sub" style="margin-top:6px">附录K将“中”区间等分插值为较弱/较强两档凑成4级；稳态直流合格为1级、不合格为4级。</div></div>
 
 <div class="card"><h2>u5 排流效果</h2>
 <select id="u5val"><option value="1">合格</option><option value="0" selected>不合格 / 未采取排流措施</option></select>
@@ -73,12 +75,12 @@ a{color:#1677ff}
 
 <div class="card"><h2>判断矩阵 B（层次分析法，表K.2标度1~9）</h2>
 <div class="sub">这张表是定五项因素各占多大权重（两两比重要性，表K.2标度1~9），不是填检测数据。一般不用改，保持附录L算例标度即可，只填上面 u1~u5 数据点计算；CR 是检验这张表填得自不自洽，&lt;0.1 合格。需要调整权重时再改上三角，下三角自动取倒数。</div>
-<table id="bmat"></table>
+<div class="tblwrap"><table id="bmat"></table></div>
 </div>
 
 <button onclick="calc()">计算质量等级</button>
 <div class="card"><h2>评价结果</h2><div id="result">点上方按钮计算。</div></div>
-<div style="text-align:center;font-weight:700;margin-top:12px">表22 埋地钢质管道腐蚀防护系统质量分级</div><table style="margin-top:6px"><tr><td>等级</td><td>评价得分(S)</td><td>分级属性及检验周期</td></tr><tr><td>1</td><td>90≤S≤100</td><td style="text-align:left">腐蚀防护系统功能完好，满足设计要求，在6年的检验周期内能有效使用</td></tr><tr><td>2</td><td>80≤S&lt;90</td><td style="text-align:left">腐蚀防护系统基本完好，但存在一些不影响防护效果的缺陷，能基本满足设计要求，3年~6年的检验周期内能使用</td></tr><tr><td>3</td><td>70≤S&lt;80</td><td style="text-align:left">腐蚀防护系统整体状况较差，存在缺陷，不能完全满足设计要求，在使用单位采取适当措施后，可在1年~3年检验周期内在限定的条件下使用</td></tr><tr><td>4</td><td>60≤S&lt;70</td><td style="text-align:left">腐蚀防护系统缺陷严重，不能满足设计要求，不能有效防止金属管体腐蚀，使用单位应采取重大维修</td></tr></table><div class="sub" style="margin-top:8px">等级含义（表22）：1级 90≤S≤100 功能完好，6年检验周期；2级 80≤S&lt;90 基本完好，3~6年；3级 70≤S&lt;80 状况较差，采取措施后1~3年限条件使用；4级 60≤S&lt;70 缺陷严重，应重大维修。计算结果仅供检验评价参考，以标准原文和检验机构判定为准。</div>
+<div style="text-align:center;font-weight:700;margin-top:12px">表22 埋地钢质管道腐蚀防护系统质量分级</div><div class="tblwrap"><table style="margin-top:6px"><tr><td>等级</td><td>评价得分(S)</td><td>分级属性及检验周期</td></tr><tr><td>1</td><td>90≤S≤100</td><td style="text-align:left">腐蚀防护系统功能完好，满足设计要求，在6年的检验周期内能有效使用</td></tr><tr><td>2</td><td>80≤S&lt;90</td><td style="text-align:left">腐蚀防护系统基本完好，但存在一些不影响防护效果的缺陷，能基本满足设计要求，3年~6年的检验周期内能使用</td></tr><tr><td>3</td><td>70≤S&lt;80</td><td style="text-align:left">腐蚀防护系统整体状况较差，存在缺陷，不能完全满足设计要求，在使用单位采取适当措施后，可在1年~3年检验周期内在限定的条件下使用</td></tr><tr><td>4</td><td>60≤S&lt;70</td><td style="text-align:left">腐蚀防护系统缺陷严重，不能满足设计要求，不能有效防止金属管体腐蚀，使用单位应采取重大维修</td></tr></table></div><div class="sub" style="margin-top:8px">等级含义（表22）：1级 90≤S≤100 功能完好，6年检验周期；2级 80≤S&lt;90 基本完好，3~6年；3级 70≤S&lt;80 状况较差，采取措施后1~3年限条件使用；4级 60≤S&lt;70 缺陷严重，应重大维修。计算结果仅供检验评价参考，以标准原文和检验机构判定为准。</div>
 </div>
 <script>
 const names=['u1外防腐层','u2阴极保护','u3土壤腐蚀','u4杂散电流','u5排流效果'];
@@ -112,39 +114,89 @@ function yThresh(coat,dia){const rows=yTable[coat];
  for(let i=0;i<rows.length-1;i++){const a=rows[i],b=rows[i+1];
   if(dia>=a[0]&&dia<=b[0]){const f=(dia-a[0])/(b[0]-a[0]);return [1,2,3].map(k=>a[k]+f*(b[k]-a[k]));}}}
 
-function soilN(){
+function soilScores(){
  const g=id=>{const v=document.getElementById(id).value;return v===''?null:parseFloat(v);};
  const F=[g('s1'),g('s2'),g('s3'),g('s4'),null,g('s6'),g('s7'),g('s8')];
  const N=[null,null,null,null,null,null,null,null];
- if(F[0]!==null)N[0]=F[0]<20?4.5:F[0]<=50?3:0;
- if(F[1]!==null)N[1]=F[1]<-550?5:F[1]<=-450?3:F[1]<=-300?1:0;
- if(F[2]!==null)N[2]=F[2]<100?3.5:F[2]<=200?2.5:F[2]<=400?1:0;
- if(F[3]!==null)N[3]=F[3]<4.5?6.5:F[3]<=5.5?4:F[3]<=7?2:F[3]<=8.5?1:0;
+ if(F[0]!==null&&isFinite(F[0]))N[0]=F[0]<20?4.5:F[0]<=50?3:0;
+ if(F[1]!==null&&isFinite(F[1]))N[1]=F[1]<-550?5:F[1]<=-450?3:F[1]<=-300?1:0;
+ if(F[2]!==null&&isFinite(F[2]))N[2]=F[2]<100?3.5:F[2]<=200?2.5:F[2]<=400?1:0;
+ if(F[3]!==null&&isFinite(F[3]))N[3]=F[3]<4.5?6.5:F[3]<=5.5?4:F[3]<=7?2:F[3]<=8.5?1:0;
  const s5=document.getElementById('s5').value; if(s5!=='')N[4]=parseFloat(s5);
- if(F[5]!==null)N[5]=(F[5]>12&&F[5]<=25)?5.5:((F[5]>25&&F[5]<=30)||(F[5]>10&&F[5]<=12))?3.5:((F[5]>30&&F[5]<=40)||(F[5]>7&&F[5]<=10))?1.5:0;
- if(F[6]!==null)N[6]=F[6]>0.75?3:F[6]>0.15?2:F[6]>0.05?1:0;
- if(F[7]!==null)N[7]=F[7]>0.05?1.5:F[7]>0.01?1:F[7]>0.005?0.5:0;
+ if(F[5]!==null&&isFinite(F[5]))N[5]=(F[5]>12&&F[5]<=25)?5.5:((F[5]>25&&F[5]<=30)||(F[5]>10&&F[5]<=12))?3.5:((F[5]>30&&F[5]<=40)||(F[5]>7&&F[5]<=10))?1.5:0;
+ if(F[6]!==null&&isFinite(F[6]))N[6]=F[6]>0.75?3:F[6]>0.15?2:F[6]>0.05?1:0;
+ if(F[7]!==null&&isFinite(F[7]))N[7]=F[7]>0.05?1.5:F[7]>0.01?1:F[7]>0.005?0.5:0;
+ return N;
+}
+function soilN(){
+ const N=soilScores();
  const filled=N.filter(v=>v!==null);
- if(!filled.length){document.getElementById('soilDetail').textContent='';return;}
+ if(!filled.length){
+  document.getElementById('u3val').value='';
+  document.getElementById('soilDetail').textContent='土壤八项均未测（已测 0/8 项），N 已清空；请填写八项检测值，或在下方直接填写 N。';
+  return;
+ }
  const total=filled.reduce((a,b)=>a+b,0);
- document.getElementById('u3val').value=total;
+ document.getElementById('u3val').value=String(total);
  const grade=total>19?4:total>11?3:total>5?2:1;
- document.getElementById('soilDetail').textContent='各项分数 N1~N8：'+N.map(v=>v===null?'未测':v).join('，')+'；合计 N='+total+'，土壤腐蚀性等级 '+grade+' 级（表13）';
+ document.getElementById('soilDetail').textContent='各项分数 N1~N8：'+N.map(v=>v===null?'未测':v).join('，')+'；已测 '+filled.length+'/8 项'+(filled.length<8?'，未测项按 0 分计入':'')+'；合计 N='+total+'，土壤腐蚀性等级 '+grade+' 级（表13）';
 }
 function calc(){
+ const errors=[];
+ const raw=id=>String(document.getElementById(id).value).trim();
+ // 校验一个数值框：空/非有限数/超范围都记入 errors（自然电位、氧化还原电位不设下限，可为负）
+ function check(id,label,opt){
+  opt=opt||{};
+  const v=raw(id);
+  if(v===''){if(opt.required)errors.push(opt.missing||(label+'未填（必填）'));return null;}
+  const n=Number(v);
+  if(!isFinite(n)){errors.push(label+'不是有效数字（当前填的是“'+v+'”）');return null;}
+  const rangeText=opt.rangeText||((opt.min!=null?(opt.exclusiveMin?'>':'≥')+opt.min:'')+(opt.min!=null&&opt.max!=null?' 且 ':'')+(opt.max!=null?'≤'+opt.max:''));
+  if((opt.min!=null&&(opt.exclusiveMin?n<=opt.min:n<opt.min))||(opt.max!=null&&n>opt.max))
+   errors.push(label+'须在 '+rangeText+' 范围内，当前为 '+n);
+  return n;
+ }
  const coat=document.getElementById('coat').value;
- const gv=id=>{const v=document.getElementById(id).value;return v===''?null:parseFloat(v);};
+ const rg=check('u1rg','外防腐层电阻率 Rg (kΩ·m²)',{min:0});
+ const yv=check('u1y','电流衰减率 Y (dB/m)',{min:0});
+ const pv=check('u1p','破损点密度 P (处/100m)',{min:0});
+ if(raw('u1rg')===''&&raw('u1y')===''&&raw('u1p')==='')errors.push('外防腐层 Rg、Y、P 至少填一个');
+ let dia=null;
+ if(raw('u1y')!=='')dia=check('dia','管径 (mm)',{min:0,exclusiveMin:true,required:true,missing:'填了电流衰减率 Y 时管径未填（必填，须为正数 mm）'});
+ const runBad=document.getElementById('u2run').value==='0';
+ const u2=check('u2val','u2 阴极保护率 (%)',{min:0,max:100,required:!runBad,missing:'u2 阴极保护率 (%)未填（必填；仅运行率不合格时可不填）'});
+ const u3=check('u3val','u3 土壤腐蚀性综合评价分数 N',{min:0,max:32,required:true,missing:'u3 土壤腐蚀性综合评价分数 N 未填（必填；请填土壤八项检测值自动生成，或直接填写 N）'});
+ check('s1','土壤 1 土壤电阻率 (Ω·m)',{min:0});
+ check('s2','土壤 2 管道自然腐蚀电位 (mV)',{});
+ check('s3','土壤 3 氧化还原电位 (mV)',{});
+ check('s4','土壤 4 土壤 pH',{min:0,max:14});
+ check('s6','土壤 6 土壤含水量 (%)',{min:0,max:100});
+ check('s7','土壤 7 土壤含盐量 (%)',{min:0,max:100});
+ check('s8','土壤 8 土壤 Cl⁻ 含量 (%)',{min:0,max:100});
+ const u4t=document.getElementById('u4type').value;
+ let v4=null;
+ if(u4t==='dyn')v4=check('u4val','u4 动态直流时间比例 (%)',{min:0,max:100,required:true,missing:'u4 杂散电流检测值未填（必填；仅稳态直流合格/不合格时可不填）'});
+ else if(u4t==='dyn2')v4=check('u4val','u4 动态直流时间比例 η (%)',{min:0,max:100,required:true,missing:'u4 杂散电流检测值未填（必填；仅稳态直流合格/不合格时可不填）'});
+ else if(u4t==='ac')v4=check('u4val','u4 交流电流密度 (A/m²)',{min:0,required:true,missing:'u4 杂散电流检测值未填（必填；仅稳态直流合格/不合格时可不填）'});
+ else if(u4t==='rate')v4=check('u4val','u4 腐蚀速率 (mm/a)',{min:0,required:true,missing:'u4 杂散电流检测值未填（必填；仅稳态直流合格/不合格时可不填）'});
+ const bvals={};
+ for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)
+  bvals[i+','+j]=check('b'+i+j,'判断矩阵 B 第'+(i+1)+'行第'+(j+1)+'列（'+names[i]+' 对 '+names[j]+'）',{min:1/9,max:9,required:true,rangeText:'1/9~9'});
+ if(errors.length){
+  document.getElementById('result').innerHTML='⚠ 校验未通过，未计算（旧结果已作废）：\n'+errors.join('\n')+'\n请修正后重新计算。';
+  alert('校验未通过，未计算：\n'+errors.join('\n'));
+  return;
+ }
  const u1parts=[];
- if(gv('u1rg')!==null){const th=coat==='3pe'?[5,20,100]:[2,5,10];u1parts.push(['Rg',mu(gv('u1rg'),th[0],th[1],th[2],false)]);}
- if(gv('u1y')!==null){const th=yThresh(coat,gv('dia'));u1parts.push(['Y',mu(gv('u1y'),th[0],th[1],th[2],true)]);}
- if(gv('u1p')!==null){const th=coat==='3pe'?[0.1,0.5,1]:[0.2,1,2];u1parts.push(['P',mu(gv('u1p'),th[0],th[1],th[2],true)]);}
- if(!u1parts.length){alert('外防腐层 Rg、Y、P 至少填一个');return;}
+ if(rg!==null){const th=coat==='3pe'?[5,20,100]:[2,5,10];u1parts.push(['Rg',mu(rg,th[0],th[1],th[2],false)]);}
+ if(yv!==null){const th=yThresh(coat,dia);u1parts.push(['Y',mu(yv,th[0],th[1],th[2],true)]);}
+ if(pv!==null){const th=coat==='3pe'?[0.1,0.5,1]:[0.2,1,2];u1parts.push(['P',mu(pv,th[0],th[1],th[2],true)]);}
  const badness=r=>r[0]*1+r[1]*2+r[2]*3+r[3]*4;
  u1parts.sort((a,b)=>badness(b[1])-badness(a[1]));
  const R1=u1parts[0][1];
- const R2=document.getElementById('u2run').value==='0'?[0,0,0,1]:mu(parseFloat(document.getElementById('u2val').value),50,70,90,false);
- const R3=mu(parseFloat(document.getElementById('u3val').value),5,11,19,true);
- const u4t=document.getElementById('u4type').value, v4=parseFloat(document.getElementById('u4val').value);let R4;
+ const R2=runBad?[0,0,0,1]:mu(u2,50,70,90,false);
+ const R3=mu(u3,5,11,19,true);
+ let R4;
  if(u4t==='dyn')R4=mu(v4,10,15,20,true);
  else if(u4t==='dyn2')R4=mu(v4,5,10,15,true);
  else if(u4t==='ac')R4=mu(v4,30,65,100,true);
@@ -154,21 +206,37 @@ function calc(){
  const R=[R1,R2,R3,R4,R5];
  // 判断矩阵与权重（方根法）
  const B=Array.from({length:5},()=>Array(5).fill(1));
- for(let i=0;i<5;i++)for(let j=i+1;j<5;j++){const v=parseFloat(document.getElementById('b'+i+j).value);B[i][j]=v;B[j][i]=1/v;
+ for(let i=0;i<5;i++)for(let j=i+1;j<5;j++){const v=bvals[i+','+j];B[i][j]=v;B[j][i]=1/v;
   document.getElementById('b'+j+i).textContent=(1/v).toFixed(3);}
  let W=B.map(row=>Math.pow(row.reduce((a,b)=>a*b,1),1/5));
  const sum=W.reduce((a,b)=>a+b,0);W=W.map(w=>w/sum);
  const BW=B.map(row=>row.reduce((a,b,j)=>a+b*W[j],0));
  const lam=BW.reduce((a,b,i)=>a+b/W[i],0)/5, CI=(lam-5)/4, CR=CI/1.12;
+ const f=(a,n=4)=>a.map(v=>v.toFixed(n)).join('  ');
+ if(!isFinite(CR)||CR>=0.1){
+  document.getElementById('result').innerHTML=
+  '⚠ 判断矩阵一致性不合格：CR='+(isFinite(CR)?CR.toFixed(3):'无效')+' ≥ 0.1\n<span class="big">本次计算结果无效，不判定质量等级</span>\n请调整判断矩阵标度（两两重要性须自洽）后重新计算。'+
+  '\n\n权重 W：'+f(W,3)+'\nλmax='+lam.toFixed(3)+'，CI='+CI.toFixed(3)+'，CR='+CR.toFixed(3);
+  return;
+ }
  const A=[0,1,2,3].map(j=>R.reduce((a,r,i)=>a+W[i]*r[j],0));
  const score=C=>A.reduce((a,ai,i)=>a+ai*C[i],0)/A.reduce((a,b)=>a+b,0);
  const Sh=score([100,89,79,69]),Sm=score([95,85,75,65]),Sl=score([90,80,70,60]),S=(Sh+Sm+Sl)/3;
+ if(!isFinite(S)){
+  document.getElementById('result').innerHTML='⚠ 计算结果无效（S 不是有效数字），不判定质量等级，请检查输入后重新计算。';
+  return;
+ }
  const grade=S>=90?1:S>=80?2:S>=70?3:4;
  const desc={1:'功能完好，满足设计要求，6年检验周期内能有效使用',2:'基本完好，存在不影响防护效果的缺陷，3~6年检验周期内能使用',3:'整体状况较差，不能完全满足设计要求，采取适当措施后1~3年限条件使用',4:'缺陷严重，不能满足设计要求，应采取重大维修'}[grade];
- const f=(a,n=4)=>a.map(v=>v.toFixed(n)).join('  ');
+ const soilNArr=soilScores(), soilFilled=soilNArr.filter(v=>v!==null);
+ let soilNote;
+ if(soilFilled.length&&Math.abs(u3-soilFilled.reduce((a,b)=>a+b,0))<1e-6)
+  soilNote='土壤八项已测 '+soilFilled.length+'/8 项'+(soilFilled.length<8?'，未测项按 0 分计入 N':'')+'（N='+u3+'）。';
+ else
+  soilNote='土壤 N 为直接填写值（N='+u3+'），未按八项未测项 0 分处理。';
  document.getElementById('result').innerHTML=
- '外防腐层三指标评价向量：'+u1parts.map(p=>p[0]+' ['+f(p[1])+']').join('；')+'，取最不安全的 '+u1parts[0][0]+' 作为 u1\n\n单因素评价向量（1级 2级 3级 4级）\n'+R.map((r,i)=>names[i]+'：'+f(r)).join('\n')+
- '\n\n权重 W：'+f(W,3)+'\nλmax='+lam.toFixed(3)+'，CI='+CI.toFixed(3)+'，CR='+CR.toFixed(3)+(CR<0.1?'（一致性检验合格）':'（一致性不合格，请调整判断矩阵标度）')+
+ '外防腐层三指标评价向量：'+u1parts.map(p=>p[0]+' ['+f(p[1])+']').join('；')+'，取最不安全的 '+u1parts[0][0]+' 作为 u1\n'+soilNote+'\n\n单因素评价向量（1级 2级 3级 4级）\n'+R.map((r,i)=>names[i]+'：'+f(r)).join('\n')+
+ '\n\n权重 W：'+f(W,3)+'\nλmax='+lam.toFixed(3)+'，CI='+CI.toFixed(3)+'，CR='+CR.toFixed(3)+'（一致性检验合格）'+
  '\n综合评价 A：'+f(A,3)+'\nSh='+Sh.toFixed(3)+'，Sm='+Sm.toFixed(3)+'，Sl='+Sl.toFixed(3)+
  '\n\n<span class="big">S = '+S.toFixed(3)+'，质量等级 '+grade+' 级</span>\n'+desc;
 }

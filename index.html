@@ -1,26 +1,62 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>管道容器标准查询</title><style>
-body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}
-header{background:#1450a0;color:#fff;padding:16px}h1{margin:0;font-size:20px}.sub{opacity:.85;font-size:13px;margin-top:4px}
-.bar{position:sticky;top:0;background:#fff;padding:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);z-index:2}
-input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:16px}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}.tabs button{border:1px solid #ccc;background:#fff;border-radius:16px;padding:5px 12px;white-space:nowrap}
-.tabs button.on{background:#1450a0;color:#fff;border-color:#1450a0}
-.card{background:#fff;margin:10px;padding:12px;border-radius:10px;cursor:pointer}
-.code{font-weight:700}.name{margin-top:2px}.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;color:#fff;margin-left:6px}
-.current{background:#2e9e4f}.method{background:#1450a0}.abolished{background:#d33}.revising{background:#e8912d}.proposed{background:#8e44ad}.upcoming{background:#0e7c86}
-.cat{color:#888;font-size:12px}.detail{display:none;margin-top:10px;border-top:1px solid #eee;padding-top:10px;font-size:14px;line-height:1.7}
-.card.open .detail{display:block}.detail a{color:#1450a0;text-decoration:none;font-weight:600}
-footer{color:#888;font-size:12px;padding:16px;text-align:center;line-height:1.6}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#04101f radial-gradient(1200px 500px at 50% -100px,rgba(0,180,255,.25),transparent);color:#dceeff;min-height:100vh}
+header{padding:22px 16px 10px;text-align:center}
+h1{margin:0;font-size:26px;letter-spacing:4px;color:#eaf7ff;text-shadow:0 0 18px rgba(0,200,255,.8)}
+.sub{opacity:.85;font-size:13px;margin-top:8px;color:#9fd4f5;line-height:1.6}
+.dash{max-width:1180px;margin:10px auto;padding:0 12px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.panel{background:linear-gradient(160deg,rgba(8,45,85,.92),rgba(4,24,48,.94));border:1px solid rgba(0,210,255,.55);border-radius:10px;padding:14px;box-shadow:0 0 14px rgba(0,170,255,.25),inset 0 0 24px rgba(0,140,255,.08)}
+.panel h3{margin:0 0 10px;font-size:14px;color:#5fdcff;letter-spacing:2px;font-weight:600}
+.metric{text-align:center}.metric b{display:block;font-size:34px;color:#fff;text-shadow:0 0 14px rgba(0,210,255,.9);font-variant-numeric:tabular-nums}
+.metric span{font-size:13px;color:#9fd4f5}
+.wide{grid-column:span 2}
+.srow{display:flex;align-items:center;gap:8px;font-size:13px;margin:7px 0;color:#cfeaff}
+.srow .lab{width:86px;flex:none}.srow .num{width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.track{flex:1;height:10px;background:rgba(255,255,255,.08);border-radius:5px;overflow:hidden}
+.fill{height:100%;border-radius:5px;box-shadow:0 0 8px currentColor}
+.up{list-style:none;margin:0;padding:0;font-size:13px}
+.up li{padding:6px 2px;border-bottom:1px dashed rgba(0,200,255,.25);cursor:pointer;color:#dceeff}
+.up li:last-child{border-bottom:none}.up li:hover{color:#5fdcff}
+.up b{color:#7fe7ff;font-weight:600}
+.bar{position:sticky;top:0;z-index:5;background:rgba(4,20,40,.96);backdrop-filter:blur(6px);padding:12px;border-top:1px solid rgba(0,210,255,.4);border-bottom:1px solid rgba(0,210,255,.4);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.bar .inner{max-width:1180px;margin:0 auto}
+input{width:100%;padding:13px 14px;border:1px solid rgba(0,210,255,.7);border-radius:10px;font-size:16px;background:rgba(6,35,66,.95);color:#fff;outline:none;box-shadow:0 0 12px rgba(0,180,255,.35)}
+input::placeholder{color:#7fb6d9}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 2px}
+.tools a{display:block;text-align:center;color:#dff4ff;font-size:14px;font-weight:600;padding:9px 6px;border-radius:9px;text-decoration:none;border:1px solid rgba(0,210,255,.65);background:linear-gradient(160deg,rgba(10,70,125,.9),rgba(6,40,78,.9));box-shadow:0 0 10px rgba(0,170,255,.25)}
+.tools a:active{background:rgba(0,140,220,.55)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.tabs button{border:1px solid rgba(0,200,255,.45);background:rgba(8,45,85,.7);color:#bfe6ff;border-radius:16px;padding:5px 12px;white-space:nowrap;font-size:13px;cursor:pointer}
+.tabs button.on{background:#0090d8;color:#fff;border-color:#35d0ff;box-shadow:0 0 10px rgba(0,190,255,.6)}
+#list{max-width:1180px;margin:0 auto;padding:6px 2px}
+.card{background:linear-gradient(160deg,rgba(9,48,90,.92),rgba(5,28,55,.94));margin:10px;padding:13px;border-radius:10px;cursor:pointer;border:1px solid rgba(0,200,255,.35);box-shadow:0 0 10px rgba(0,150,255,.15)}
+.card:hover{border-color:rgba(0,220,255,.8)}
+.code{font-weight:700;color:#fff}.name{margin-top:3px;color:#dceeff}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;color:#fff;margin-left:6px;vertical-align:1px}
+.current{background:#1d9e57}.method{background:#0077c8}.abolished{background:#c0392b}.revising{background:#d97c16}.proposed{background:#7d3c98}.upcoming{background:#0e8a96}
+.cat{color:#8fc3e8;font-size:12px;margin-top:3px}
+.detail{display:none;margin-top:10px;border-top:1px solid rgba(0,200,255,.3);padding-top:10px;font-size:14px;line-height:1.7;color:#e6f4ff}
+.card.open .detail{display:block}.detail a{color:#5fdcff;text-decoration:none;font-weight:600}
+footer{color:#7fb6d9;font-size:12px;padding:18px;text-align:center;line-height:1.7}
 .pdfbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.pdfbtns a,.pdfbtns button{display:inline-block;border:1px solid #1450a0;background:#1450a0;color:#fff;border-radius:8px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
-.pdfbtns a.ghost,.pdfbtns button.ghost{background:#fff;color:#1450a0}
-.pdfview{width:100%;height:70vh;border:1px solid #ddd;border-radius:8px;margin-top:8px;display:none;background:#fff}
-.pdfnote{color:#888;font-size:12px;margin-top:6px}
+.pdfbtns a,.pdfbtns button{display:inline-block;border:1px solid #35b6f0;background:#0077c8;color:#fff;border-radius:8px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
+.pdfbtns a.ghost,.pdfbtns button.ghost{background:rgba(8,45,85,.7);color:#7fe7ff}
+.pdfview{width:100%;height:70vh;border:1px solid rgba(0,200,255,.4);border-radius:8px;margin-top:8px;display:none;background:#fff}
+.pdfnote{color:#8fc3e8;font-size:12px;margin-top:6px}
+@media(max-width:760px){h1{font-size:21px;letter-spacing:2px}.dash{grid-template-columns:repeat(2,1fr);gap:9px}.wide{grid-column:span 2}.metric b{font-size:27px}.tools{grid-template-columns:1fr}.panel{padding:11px}}
 </style></head><body>
 <header><h1>管道容器标准查询</h1><div class="sub">管道 · 容器 · 无损检测 · 内检测 · 检验评价 · 机构资质 · 法律法规 · 河流穿跨越 · 非接触式检测｜共299项标准 + 22种非接触式检测方法，核查于2026-12-29</div></header>
-<div class="bar"><input id="q" placeholder="搜标准号或名称，如 19285、渗透、定检"><div style="margin:10px 0"><a href="calc.html" style="display:block;text-align:center;background:#d97706;color:#fff;font-size:15px;font-weight:600;padding:9px;border-radius:10px;text-decoration:none">🧮 腐蚀防护系统质量等级评价计算（GB/T 19285-2026 附录K）</a></div><div style="margin:10px 0"><a href="sim.html" style="display:block;text-align:center;background:#1450a0;color:#fff;font-size:15px;font-weight:600;padding:9px;border-radius:10px;text-decoration:none">🔬 管道检测仿真图（内检测·腐蚀·阴保·泄漏·数字孪生）</a></div>
-<div class="tabs" id="st"></div><div class="tabs" id="ct"></div></div>
+<section class="dash" id="dash">
+<div class="panel metric"><b id="mStd">–</b><span>项标准 / 法规</span></div>
+<div class="panel metric"><b id="mMeth">–</b><span>种非接触式检测方法</span></div>
+<div class="panel metric"><b id="mCur">–</b><span>项现行</span></div>
+<div class="panel metric"><b id="mUp">–</b><span>项即将实施</span></div>
+<div class="panel wide"><h3>▸ 标准状态分布</h3><div id="statusBars"></div></div>
+<div class="panel wide"><h3>▸ 即将实施（点一条查详情）</h3><ul class="up" id="upList"></ul></div>
+</section>
+<div class="bar"><div class="inner"><input id="q" placeholder="搜标准号或名称，如 19285、渗透、定检"><div class="tools"><a href="calc.html">🧮 腐蚀防护系统质量等级评价计算（GB/T 19285-2026 附录K）</a><a href="sim.html">🔬 管道检测仿真图（内检测·腐蚀·阴保·泄漏·数字孪生）</a></div>
+<div class="tabs" id="st"></div><div class="tabs" id="ct"></div></div></div>
 <div id="list"></div>
 <footer>点任意一条展开详情：本站有 PDF 文件时可直接预览、下载；没有时可跳转官方平台在线预览或下载（以官方提供为准）。<br>标准原文有版权，本站不转载全文；状态以全国标准信息公共服务平台为准。</footer>
 <script>
@@ -78,5 +114,18 @@ function render(){
  });
  if(!list.children.length)list.innerHTML='<div class="card">没有符合的条目</div>';
 }
+function fillDash(){
+ const std=DATA.filter(d=>d.kind!=="method"),meth=DATA.filter(d=>d.kind==="method");
+ const cnt=k=>std.filter(d=>d.status===k).length;
+ document.getElementById("mStd").textContent=std.length;
+ document.getElementById("mMeth").textContent=meth.length;
+ document.getElementById("mCur").textContent=cnt("current");
+ document.getElementById("mUp").textContent=cnt("upcoming");
+ const rows=[["现行","current","#22d37a"],["修订中未发布","revising","#ffb03a"],["即将实施","upcoming","#22d3d8"],["已废止被代替","abolished","#ff5a5a"]];
+ document.getElementById("statusBars").innerHTML=rows.map(r=>{const n=cnt(r[1]);return `<div class="srow"><span class="lab">${r[0]}</span><span class="track"><span class="fill" style="display:block;width:${std.length?Math.round(n/std.length*100):0}%;background:${r[2]};color:${r[2]}"></span></span><span class="num">${n}</span></div>`}).join("");
+ const ul=document.getElementById("upList");
+ std.filter(d=>d.status==="upcoming").forEach(d=>{const li=document.createElement("li");li.innerHTML=`<b>${d.code}</b> ${d.name}`;li.onclick=()=>{document.getElementById("q").value=d.code;sf="all";cf="全部";render();document.querySelector(".bar").scrollIntoView&&document.querySelector(".bar").scrollIntoView({behavior:"smooth"})};ul.appendChild(li)});
+}
+fillDash();
 document.getElementById("q").oninput=render;render();
 </script></body></html>
